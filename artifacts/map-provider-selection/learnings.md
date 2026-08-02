@@ -61,3 +61,18 @@ date: 2026-08-02
 **에피소드**: `e2e/map-provider-selection.spec.ts`의 S1/S3/S4 테스트를 실 키 없이 통과시켰다 — `NEXT_PUBLIC_NAVER_MAP_CLIENT_ID`가 로컬에 아예 설정돼 있지 않았음에도(`.env.local` 확인) provider 전환·기본값·새로고침 지속성을 실제 브라우저에서 증명했다.
 
 **증거**: `e2e/map-provider-selection.spec.ts`의 `stubMapSdks()` (commit 24e819e), 3개 테스트 모두 통과(`bun run test:e2e -- map-provider-selection`).
+
+---
+triggers: [네이버 지도, "인증이 실패했습니다", Naver Maps Open API 인증, Web 서비스 URL, ncpKeyId 정상인데 지도 안뜸, vercel 배포 도메인]
+status: verified
+scope: this-repo (NCP Maps API, 배포 환경 도메인 등록)
+date: 2026-08-02
+---
+
+## Naver Maps 스크립트는 로드되는데 지도 타일에 "인증이 실패했습니다"가 뜬다 — 배포 도메인이 NCP Web 서비스 URL에 없어서다
+
+**지시문**: `ncpKeyId`로 SDK `<script>` 자체는 200으로 정상 로드되는데(`window.naver.maps` 객체도 생성됨) 실제 지도 영역에 "네이버 지도 Open API 인증이 실패했습니다" 텍스트가 타일처럼 반복 렌더링되면, 코드나 키 값 문제가 아니라 **현재 접속 도메인이 NCP 콘솔의 Web 서비스 URL 허용 목록에 없다는 뜻**이다(카카오의 `NotAuthorizedError`·401 도메인 미등록과 동일 계열, [learnings.md](../cheap-gas-finder/learnings.md)의 카카오 항목들 참고). 스크립트 로드(sub-resource 요청)와 타일 요청은 별개의 인증 체크를 거치므로, 스크립트가 200이어도 타일은 별도로 막힐 수 있다. 사용자가 NCP 콘솔 → AI·NAVER API → Application → 서비스 환경 등록 → Web 서비스 URL에 **포트·경로를 뺀 호스트만**(`https://example.com`, `example.com` — `example.com:3000`이나 `example.com/path`는 실패) 등록해야 한다. 공식 문서에 이 실패를 감지하는 JS 콜백/이벤트가 없다고 명시돼 있어([guide.ncloud-docs.com/docs/en/maps-troubleshoot](https://guide.ncloud-docs.com/docs/en/maps-troubleshoot)), `lib/naver-loader.ts`의 `onError`(script `onerror`/promise reject만 감지)로는 이 실패를 못 잡는다 — 코드로 우회할 방법이 없고 콘솔 등록이 유일한 해결책이다.
+
+**에피소드**: PR #3를 Vercel(`master-bs-project.vercel.app`)에 배포한 뒤 사용자가 "네이버지도에서 길찾기 눌렀을 때 화면이 안 뜬다"가 아니라(그건 별도로 이미 수정한 앱 딥링크 폴백 이슈) 지도 자체에 "인증이 실패했습니다"가 반복 표시된다고 스크린샷으로 리포트했다. localhost에서는 같은 키로 SDK fetch가 200이었던 걸 이미 확인해뒀던 터라 처음엔 헷갈렸지만, 스크립트 로드와 타일 인증이 별개 체크라는 걸 웹 검색으로 확인하고 나서야 "배포 도메인 미등록"으로 좁혔다.
+
+**증거**: 사용자 제공 스크린샷(`master-bs-project.vercel.app`, 지도 영역에 "네이버 지도 Open API 인증이 실패했습니다" 타일 반복). `guide.ncloud-docs.com/docs/en/maps-troubleshoot` WebFetch 결과("Service URLs should only register the host domain and exclude the port number and URI", JS 콜백 없음 확인).
