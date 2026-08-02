@@ -63,16 +63,19 @@ date: 2026-08-02
 **증거**: `e2e/map-provider-selection.spec.ts`의 `stubMapSdks()` (commit 24e819e), 3개 테스트 모두 통과(`bun run test:e2e -- map-provider-selection`).
 
 ---
-triggers: [네이버 지도, "인증이 실패했습니다", Naver Maps Open API 인증, Web 서비스 URL, ncpKeyId 정상인데 지도 안뜸, vercel 배포 도메인]
+triggers: [네이버 지도, "인증이 실패했습니다", auth_fail.png, Naver Maps Open API 인증, ncpKeyId 비어있음, NEXT_PUBLIC 환경변수 Vercel, 배포 후 env var 안 먹힘, Web 서비스 URL]
 status: verified
-scope: this-repo (NCP Maps API, 배포 환경 도메인 등록)
+scope: this-repo (NCP Maps API + Next.js/Vercel 배포)
 date: 2026-08-02
 ---
 
-## Naver Maps 스크립트는 로드되는데 지도 타일에 "인증이 실패했습니다"가 뜬다 — 배포 도메인이 NCP Web 서비스 URL에 없어서다
+## Naver Maps "인증이 실패했습니다"는 원인이 최소 두 가지다 — 증상만 보고 도메인 미등록으로 단정하지 말고 실제 요청의 `ncpKeyId` 값부터 확인한다
 
-**지시문**: `ncpKeyId`로 SDK `<script>` 자체는 200으로 정상 로드되는데(`window.naver.maps` 객체도 생성됨) 실제 지도 영역에 "네이버 지도 Open API 인증이 실패했습니다" 텍스트가 타일처럼 반복 렌더링되면, 코드나 키 값 문제가 아니라 **현재 접속 도메인이 NCP 콘솔의 Web 서비스 URL 허용 목록에 없다는 뜻**이다(카카오의 `NotAuthorizedError`·401 도메인 미등록과 동일 계열, [learnings.md](../cheap-gas-finder/learnings.md)의 카카오 항목들 참고). 스크립트 로드(sub-resource 요청)와 타일 요청은 별개의 인증 체크를 거치므로, 스크립트가 200이어도 타일은 별도로 막힐 수 있다. 사용자가 NCP 콘솔 → AI·NAVER API → Application → 서비스 환경 등록 → Web 서비스 URL에 **포트·경로를 뺀 호스트만**(`https://example.com`, `example.com` — `example.com:3000`이나 `example.com/path`는 실패) 등록해야 한다. 공식 문서에 이 실패를 감지하는 JS 콜백/이벤트가 없다고 명시돼 있어([guide.ncloud-docs.com/docs/en/maps-troubleshoot](https://guide.ncloud-docs.com/docs/en/maps-troubleshoot)), `lib/naver-loader.ts`의 `onError`(script `onerror`/promise reject만 감지)로는 이 실패를 못 잡는다 — 코드로 우회할 방법이 없고 콘솔 등록이 유일한 해결책이다.
+**지시문**: 지도 영역에 "네이버 지도 Open API 인증이 실패했습니다"(`auth_fail.png` 타일)가 뜨면, 원인을 추측하기 전에 브라우저에서 `performance.getEntriesByType("resource").filter(e => e.name.includes("naver"))`(또는 DevTools Network 탭)로 실제 `oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=...` 요청의 **쿼리 파라미터 값**을 직접 확인한다. 두 가지 완전히 다른 원인이 같은 증상(같은 `auth_fail.png`)을 낸다:
+  1. **`ncpKeyId=`가 비어 있음(값 없음)** → 클라이언트 코드에 키 자체가 안 실린 것. Next.js에서 `NEXT_PUBLIC_*` 환경변수는 **빌드 시점**에 번들에 박힌다 — 로컬 `.env.local`(gitignore됨)에만 값을 넣고 **Vercel 프로젝트의 Environment Variables 설정에는 추가하지 않으면**, 배포된 빌드에는 빈 문자열이 그대로 박힌다. 해결: Vercel 대시보드 → Settings → Environment Variables에 추가하고, **반드시 재배포**(환경변수만 추가하고 재배포 안 하면 기존 빌드에는 반영 안 됨)한다.
+  2. **`ncpKeyId=<실제값>`은 정상인데도 실패** → 이때는 진짜 도메인 미등록 문제다. NCP 콘솔 → AI·NAVER API → Application → 서비스 환경 등록 → Web 서비스 URL에 **포트·경로를 뺀 호스트만**(`https://example.com` — `example.com:3000`이나 `/path`가 붙으면 실패) 등록해야 한다.
+  둘 다 공식 문서에 JS로 감지할 콜백/이벤트가 없다고 명시돼 있어([guide.ncloud-docs.com/docs/en/maps-troubleshoot](https://guide.ncloud-docs.com/docs/en/maps-troubleshoot)) 코드로 우회 불가 — 반드시 원인 1/2를 구분해서 맞는 콘솔(Vercel vs NCP)에서 고쳐야 한다.
 
-**에피소드**: PR #3를 Vercel(`master-bs-project.vercel.app`)에 배포한 뒤 사용자가 "네이버지도에서 길찾기 눌렀을 때 화면이 안 뜬다"가 아니라(그건 별도로 이미 수정한 앱 딥링크 폴백 이슈) 지도 자체에 "인증이 실패했습니다"가 반복 표시된다고 스크린샷으로 리포트했다. localhost에서는 같은 키로 SDK fetch가 200이었던 걸 이미 확인해뒀던 터라 처음엔 헷갈렸지만, 스크립트 로드와 타일 인증이 별개 체크라는 걸 웹 검색으로 확인하고 나서야 "배포 도메인 미등록"으로 좁혔다.
+**에피소드**: PR #3를 Vercel(`master-bs-project.vercel.app`)에 배포한 뒤 사용자가 지도 영역에 "인증이 실패했습니다"가 반복 표시된다고 리포트했다. 처음엔 카카오맵과 동일 계열(도메인 미등록, 원인 2)로 단정하고 사용자에게 NCP 콘솔의 Web 서비스 URL 등록을 안내했다 — 사용자가 실제로 등록까지 마쳤는데도 계속 실패했다. Browser MCP로 재현하다가 스크립트에 키를 **직접 하드코딩해서** 테스트했더니 성공해버려서 "이제 됐다"고 잘못 판단했다(같은 탭에서 `window.naver`가 이미 초기화돼 있어 앱의 실제(깨진) 로더를 거치지 않은 거짓 양성이었다). 완전히 새 탭에서 앱의 실제 흐름(가짜 geolocation → 실제 `useMapProvider`/`loadNaverMaps` 경로)으로 다시 재현하고 나서야 재실패를 확인했고, `performance.getEntriesByType("resource")`로 실제 요청 URL을 찍어보니 `?ncpKeyId=`가 완전히 비어 있었다 — 원인 1이었다. `.env.local`은 gitignore 대상이라 Vercel 빌드가 그 값을 본 적이 없었다는 걸 뒤늦게 깨달았다.
 
-**증거**: 사용자 제공 스크린샷(`master-bs-project.vercel.app`, 지도 영역에 "네이버 지도 Open API 인증이 실패했습니다" 타일 반복). `guide.ncloud-docs.com/docs/en/maps-troubleshoot` WebFetch 결과("Service URLs should only register the host domain and exclude the port number and URI", JS 콜백 없음 확인).
+**증거**: `performance.getEntriesByType("resource")` 결과에서 `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=`(값 없음) 확인, 같은 목록에 `ssl.pstatic.net/static/maps/mantle/2x/auth_fail.png` 자산 로드 확인. 사용자가 공유한 NCP 콘솔 스크린샷으로 Web 서비스 URL(`https://master-bs-project.vercel.app`, `http://localhost:3000`)과 Client ID(`z4rtck6qa2`)는 이미 정확히 등록돼 있음을 확인 — 즉 도메인 등록은 처음부터 문제가 아니었다.
