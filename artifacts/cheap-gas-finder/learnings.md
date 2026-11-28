@@ -169,3 +169,15 @@ date: 2026-07-23
 **에피소드**: `e2e/cheap-gas-finder.spec.ts`의 [S6] 테스트가 `context.waitForEvent("page")`에서 30초 타임아웃했다. `page.getByRole("button", { name: "길찾기" }).first()`가 실제로는 리스트 항목 전체(선택용 outer Card, 접근성 이름이 "1 서울에너지 직영 S-OIL · 4.9km 1,830원 길찾기")를 클릭하고 있었다 — 선택만 되고 새 탭은 절대 열리지 않았다. `exact: true`로 바꿔 안쪽 실제 "길찾기" 버튼만 매칭하도록 고쳤다. 이 발견은 `station-list.tsx`의 div-as-button 중첩 구조 리팩터(같은 체크포인트)의 계기가 되기도 했다.
 
 **증거**: commit f97273b(exact:true 수정), commit b61b50e(station-list.tsx 구조 리팩터로 중첩 자체 제거) — `e2e/cheap-gas-finder.spec.ts`의 `[S6]` 테스트
+
+---
+triggers: [opinet, detailById.do, OIL_PRICE, PRODCD, "RESULT.OIL", POLL_DIV_CO, 주유소 ID로 가격 조회, 존재하지 않는 주유소 ID, 유종 미취급, B034, C004]
+status: verified
+scope: this-repo (오피넷 OpenAPI detailById.do, 이 저장소의 OPINET_API_KEY)
+date: 2026-09-20
+---
+## 오피넷 detailById.do는 없는 ID도 200 + 빈 배열이고, 미취급 유종은 OIL_PRICE에서 항목이 빠진다
+
+**지시문**: 주유소 ID로 최신 가격을 조회할 때는 `https://www.opinet.co.kr/api/detailById.do?code=<KEY>&id=<UNI_ID>&out=json`을 쓴다(이 저장소의 키로 권한 있음). 응답은 `RESULT.OIL[0].OIL_PRICE[]`의 `{PRODCD, PRICE, TRADE_DT, TRADE_TM}`이다. 오류 코드로 실패를 구분하려 하지 마라 — 존재하지 않는 ID는 HTTP 200에 `RESULT.OIL = []`이고, 취급하지 않는 유종은 `OIL_PRICE[]`에 해당 `PRODCD` 항목 자체가 없다. 둘 다 "가격 없음"으로 처리한다. 브랜드 필드는 `POLL_DIV_CO`로, `aroundAll.do`의 `POLL_DIV_CD`와 철자가 다르니 두 API의 응답 타입을 섞어 쓰지 않는다.
+**에피소드**: 미병합 `feat/naver-login` 브랜치에서 즐겨찾기의 현재 가격을 보여주려고 실호출로 확인했다(main은 저장 시점 가격을 보여주므로 아직 이 API를 쓰지 않는다). 실제 주유소 3곳의 휘발유·경유 가격이 정상으로 오고, LPG 미취급 주유소와 `A9999999`(없는 ID)는 모두 가격이 없었다. 같은 응답의 `OIL_PRICE`에 `B034`(고급휘발유)·`C004`(등유)가 들어 있었고, 이 두 코드는 2026-11-28 `aroundAll.do` 실호출로도 결과가 나오는 것을 확인했다(서울 중구 반경 3km에서 각각 17곳·9곳).
+**증거**: 2026-09-20 실호출 결과(A0001257: B027 1840·C004 1890·D047 1819, A0000232: B027 1918·C004 1596·B034 2513·D047 1898, A9999999: `{"RESULT": {"OIL":[]}}`), `config/opinet.ts`의 B034·C004 확인 주석(PR #11)
