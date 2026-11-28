@@ -1,7 +1,7 @@
 import { findCheapestStations } from "@/services/stations";
 import type { BrandKey, FuelType } from "@/types/station";
 
-const FUEL_TYPES: FuelType[] = ["gasoline", "diesel", "lpg"];
+const FUEL_TYPES: FuelType[] = ["gasoline", "diesel", "lpg", "premiumGasoline", "kerosene"];
 const BRAND_KEYS: BrandKey[] = ["SKE", "GSC", "HDO", "SOL", "ETC"];
 
 function isFuelType(value: string): value is FuelType {

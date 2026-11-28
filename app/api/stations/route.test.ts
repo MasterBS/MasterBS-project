@@ -72,6 +72,15 @@ describe("GET /api/stations [stations]", () => {
     expect(findCheapestStationsMock).not.toHaveBeenCalled();
   });
 
+  it.each(["premiumGasoline", "kerosene"])("[fuel-types] accepts fuel=%s", async (fuel) => {
+    findCheapestStationsMock.mockResolvedValue([]);
+
+    const res = await GET(request(`?lat=37.56&lng=127.0&fuel=${fuel}`));
+
+    expect(res.status).toBe(200);
+    expect(findCheapestStationsMock).toHaveBeenCalledWith(expect.objectContaining({ fuel }));
+  });
+
   it("returns a 5xx JSON error when the upstream service call fails", async () => {
     findCheapestStationsMock.mockRejectedValue(new Error("오피넷 API 호출 실패: 500"));
 
