@@ -120,6 +120,24 @@ describe("GET/PUT /api/user-settings [sso-login] [user-settings-route]", () => {
     expect(upsertUserSettingsMock).not.toHaveBeenCalled();
   });
 
+  it.each(["gasoline", "premiumGasoline", "diesel", "kerosene", "lpg"])(
+    "PUT accepts every fuel the fuel toggle offers (fuelType=%s)",
+    async (fuelType) => {
+      authMock.mockResolvedValue({ userKey: "kakao:123" });
+      upsertUserSettingsMock.mockResolvedValue({ ...SETTINGS, fuelType });
+
+      const res = await PUT(
+        new Request("http://localhost/api/user-settings", {
+          method: "PUT",
+          body: JSON.stringify({ fuelType }),
+        }),
+      );
+
+      expect(res.status).toBe(200);
+      expect(upsertUserSettingsMock).toHaveBeenCalledWith("kakao:123", { fuelType });
+    },
+  );
+
   it("PUT returns 400 and does not upsert when brands contains an unknown value", async () => {
     authMock.mockResolvedValue({ userKey: "kakao:123" });
 

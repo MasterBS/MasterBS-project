@@ -1,4 +1,4 @@
-export type FuelType = "gasoline" | "diesel" | "lpg";
+export type FuelType = "gasoline" | "diesel" | "lpg" | "premiumGasoline" | "kerosene";
 
 export type BrandKey = "SKE" | "GSC" | "HDO" | "SOL" | "ETC";
 
