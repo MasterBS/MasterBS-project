@@ -2,17 +2,23 @@ import type { BrandKey, FuelType } from "@/types/station";
 
 export const OPINET_AROUND_ALL_URL = "https://www.opinet.co.kr/api/aroundAll.do";
 
-// 실호출로 확정된 prodcd (2026-07-23, 서울 중구권 반경 3km/10km 대조)
+// 실호출로 확정된 prodcd (서울 중구권 반경 3km/10km 대조).
+// B027·D047·K015는 2026-07-23, B034(고급휘발유)·C004(등유)는 2026-11-28에 확인했다.
 export const FUEL_PRODCD_MAP: Record<FuelType, string> = {
   gasoline: "B027",
   diesel: "D047",
   lpg: "K015",
-  // 미확정(unverified) — 이 환경에서 opinet.co.kr 네트워크 접근이 막혀 실호출로 확인 못 함.
-  // LPG도 추정값(K027)이 실제(K015)와 달랐던 전례가 있다(learnings.md 참고) — 네트워크 허용된
-  // 뒤 aroundAll.do로 실호출해 빈 배열이 아닌지 반드시 재확인할 것.
   premiumGasoline: "B034",
   kerosene: "C004",
 };
+
+// 유효한 유종 목록의 단일 원본. 요청 검증이 이 목록을 쓰므로, 유종을 추가하면
+// /api/stations와 /api/user-settings가 함께 받아들인다.
+export const FUEL_TYPES = Object.keys(FUEL_PRODCD_MAP) as FuelType[];
+
+export function isFuelType(value: unknown): value is FuelType {
+  return typeof value === "string" && (FUEL_TYPES as string[]).includes(value);
+}
 
 export const KNOWN_BRAND_CODES = ["SKE", "GSC", "HDO", "SOL"] as const;
 

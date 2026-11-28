@@ -1,12 +1,8 @@
+import { FUEL_TYPES, isFuelType } from "@/config/opinet";
 import { findCheapestStations } from "@/services/stations";
-import type { BrandKey, FuelType } from "@/types/station";
+import type { BrandKey } from "@/types/station";
 
-const FUEL_TYPES: FuelType[] = ["gasoline", "diesel", "lpg", "premiumGasoline", "kerosene"];
 const BRAND_KEYS: BrandKey[] = ["SKE", "GSC", "HDO", "SOL", "ETC"];
-
-function isFuelType(value: string): value is FuelType {
-  return (FUEL_TYPES as string[]).includes(value);
-}
 
 function parseBrands(value: string | null): BrandKey[] | undefined {
   if (!value) return undefined;
