@@ -46,4 +46,11 @@ describe("authConfig callbacks [sso-login] [auth]", () => {
 
     expect((result as { userKey?: string }).userKey).toBe("kakao:123");
   });
+
+  it("[sso-login S3-1][S3-1] sends both sign-in errors (cancel, callback failure) and other errors back to the login screen", () => {
+    // Auth.js는 error.kind가 "signIn"인 오류(OAuthCallbackError 등)를 pages.signIn으로,
+    // 나머지(Configuration 등)를 pages.error로 보낸다. 둘 다 "/"여야 안내를 보여줄 수 있다.
+    expect(authConfig.pages?.signIn).toBe("/");
+    expect(authConfig.pages?.error).toBe("/");
+  });
 });

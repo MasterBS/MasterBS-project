@@ -35,6 +35,32 @@ test("[sso-login S3][S3] 로그인 화면에 남아 다른 provider 버튼을 �
   await expect(naverButton).toBeEnabled();
 });
 
+test("[sso-login S3-1][S3-1] 동의 화면에서 취소하고 돌아오면 로그인 화면에 실패 안내가 뜨고 URL의 error는 지워진다", async ({
+  page,
+}) => {
+  // 동의 화면에서 취소하면 provider가 error=access_denied로 콜백을 호출한다 — 실제 리다이렉트 경로를 그대로 탄다.
+  await page.goto("/api/auth/callback/naver?error=access_denied");
+
+  await expect(page.getByText("로그인하지 못했어요. 다시 시도해 주세요")).toBeVisible();
+  await expect(page.getByRole("button", { name: "네이버로 로그인" })).toBeEnabled();
+  const url = new URL(page.url());
+  expect(url.pathname).toBe("/");
+  expect(url.searchParams.has("error")).toBe(false);
+
+  await page.reload();
+  await expect(page.getByText("로그인해야 이용할 수 있어요")).toBeVisible();
+  await expect(page.getByText("로그인하지 못했어요. 다시 시도해 주세요")).toHaveCount(0);
+});
+
+test("[sso-login S3-1][S3-1] 서버 설정 오류도 next-auth 기본 에러 페이지가 아니라 같은 안내로 돌아온다", async ({
+  page,
+}) => {
+  await page.goto("/api/auth/error?error=Configuration");
+
+  await expect(page.getByText("로그인하지 못했어요. 다시 시도해 주세요")).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe("/");
+});
+
 test("[sso-login S10][S10] 세션이 있으면 로그인 화면 없이 검색 화면으로 들어간다", async ({ page, context }) => {
   await loginAs(context, "kakao:e2e-sso-test");
   await stubUserSettings(page, { mapProvider: "naver" });
