@@ -1,0 +1,29 @@
+---
+triggers: [next-themes, useTheme, setTheme, 다크모드 토글 없음, "실제 UI에 없는 기능", component-example.tsx, 인프라만 있고 UI 없음]
+status: verified
+scope: this-repo (MasterBS-project, astryx-design-migration 시작 시점)
+date: 2026-12-07
+---
+
+## `next-themes`가 설치돼 있고 `dark:` 클래스가 쓰인다고 해서 사용자가 실제로 다크모드를 켤 수 있는 건 아니다
+
+**지시문**: "이 앱은 X 기능을 지원한다"를 spec.md에 쓰기 전에, 그 기능을 실제로 호출하는 **사용자 트리거(버튼/UI)가 실제 화면에 존재하는지** `grep -rln "useX\|setX" --include="*.tsx" app components`로 먼저 확인한다. 라이브러리 설치·CSS 클래스·내부 상태만으로는 "사용자가 할 수 있는 것"을 보장하지 않는다 — 데모/예제 파일에만 쓰이고 실제 화면 어디에도 안 쓰이는 경우가 있다.
+
+**에피소드**: astryx-design-migration spec.md를 쓸 때 "기존 다크/라이트 모드 전환 기능 유지"라고 가정하고 사용자에게 확인까지 받았다. 그런데 draft-plan/execute-plan Task 1 구현 중 `useTheme`/`setTheme` 호출 위치를 찾아보니 삭제 대상인 `component-example.tsx`(실제 화면 어디서도 import 안 됨) 하나뿐이었다 — 실제 앱은 `enableSystem={false}`, `defaultTheme="light"`로 항상 라이트 모드였고 전환 버튼이 아예 없었다. 사용자에게 보고하고 "이번에 실제 전환 버튼을 새로 추가"로 결정받아 spec.md(S13 신규 시나리오 추가, 범위 수정), plan.md(Task 2 신규 삽입, 전체 재번호)를 append-only로 고쳤다. **write-spec 단계에서 "기존 기능 유지" 류 가정을 세울 때, Step 1 Pre-exploration에서 코드베이스를 훑는 걸로 끝내지 말고 그 기능의 실제 사용자 트리거까지 grep했어야 다음 단계에서 재작업이 안 생겼을 것.**
+
+**증거**: `grep -rln "useTheme\|setTheme" --include="*.tsx" app components` → `components/component-example.tsx` 단 1건. astryx-design-migration spec.md/plan.md의 S13/Task 2 추가 커밋.
+
+---
+triggers: [astryx docs theme, astryx docs use-a-theme, "Theme mode", 다크모드 API, CSS 클래스 vs React prop, Astryx 테마 전환 메커니즘]
+status: verified
+scope: this-repo (@astryxdesign/core 0.7.19)
+date: 2026-12-07
+---
+
+## Astryx의 다크/라이트 전환은 CSS 클래스가 아니라 `<Theme mode>` React prop이다
+
+**지시문**: Astryx로 다크모드를 구현할 때 `next-themes`식으로 `<html>`에 클래스를 토글하는 패턴을 그대로 가져오려 하지 않는다. `<Theme theme={...} mode="light"|"dark"|"system">`가 전환의 단일 진입점이고, 토큰 값은 `['라이트값', '다크값']` 튜플로 선언한다(`astryx docs use-a-theme` 참고). `next-themes`와 Astryx의 mode state를 동시에 유지할 이유가 없으면 `next-themes`는 제거하고 Astryx의 mode state(React state + localStorage)로 단일화한다.
+
+**에피소드**: Task 1 아키텍처 결정 당시엔 "Astryx의 `data-astryx-theme` 속성을 next-themes의 `dark` 클래스에 연동"으로 추측했으나(공식 문서에 토글 메커니즘이 안 보였음), 실제 설치 후 `bunx astryx docs use-a-theme`를 돌려보니 React prop 방식임을 확인하고 아키텍처 결정을 바로 수정했다.
+
+**증거**: `bunx astryx docs use-a-theme` 출력의 "Switch among added themes" / "Dark mode" 섹션.

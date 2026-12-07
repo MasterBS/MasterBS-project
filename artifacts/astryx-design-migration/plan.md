@@ -5,7 +5,7 @@
 | 결정 | 선택 | 이유 |
 |---|---|---|
 | 디자인 시스템 | Astryx(@astryxdesign/core), Neutral 테마 | 사용자 지정. React 19 peer dependency 충족(현재 19.2.3). CLI(`npx @astryxdesign/cli@latest component --list`)로 실제 174개 컴포넌트 목록 확인, 현재 shadcn 19개 컴포넌트 전부에 1:1 대응 가능(아래 매핑표) |
-| 다크/라이트 전환 메커니즘 | 기존 `next-themes`의 `dark` 클래스를 유지하고, Astryx의 `data-astryx-theme`/다크 변형 전환을 그 클래스에 연동 | Astryx 공식 문서에 토글 메커니즘이 명시돼 있지 않아(조사 결과 `data-astryx-theme` 속성만 확인됨), Task 1에서 설치 후 `astryx docs theme` 또는 테마 패키지 소스로 정확한 전환 API를 직접 확인하고 연동한다 — 기존 사용자 설정(next-themes) 그대로 유지가 목표이므로 전환 트리거 자체는 새로 안 만든다 |
+| 다크/라이트 전환 메커니즘 | `next-themes` 제거, Astryx `<Theme mode>` prop(React state) + localStorage 직접 관리 | Task 1 실행 중 `bunx astryx docs use-a-theme`로 확인: Astryx는 CSS 클래스가 아니라 `<Theme mode="light"\|"dark"\|"system">` React prop으로 전환한다. 조사 중 **실제 앱에는 다크/라이트 전환 버튼이 어디에도 없었다**는 걸 발견(next-themes는 설치만 되고 `useTheme`/`setTheme` 호출은 삭제 대상 데모 파일 하나뿐) — 사용자에게 보고 후 "이번에 실제 전환 버튼을 새로 추가" 결정(S13, spec.md 범위 수정 반영). next-themes와 Astryx 두 메커니즘을 동시에 유지할 이유가 없어 next-themes는 제거하고 Astryx의 mode state로 단일화한다 |
 | shadcn 제거 시점 | 모든 화면 교체가 끝난 뒤 마지막 Task에서 한 번에 제거 | 중간에 제거하면 아직 안 옮긴 화면이 깨진다. 끝까지 공존시키다 마지막에 정리 |
 | ToggleGroup → ToggleButtonGroup의 ARIA role | 소스 추정 대신 렌더된 DOM으로 직접 확인 | `artifacts/cheap-gas-finder/learnings.md`에 이미 기록된 함정: shadcn ToggleGroup도 button 태그지만 role="radio"였다. Astryx ToggleButtonGroup도 같은 함정이 있을 수 있어, 테스트 작성 전 `screen.debug()`로 실제 role 확인 후 테스트를 쓴다 |
 
@@ -48,44 +48,60 @@ CLI로 확인한 실제 import 경로:
 | 파일 경로 | 변경 유형 | 관련 Task |
 |---|---|---|
 | `app/layout.tsx`, `app/providers.tsx`(신규) | Modify / New | Task 1 |
-| `components/gas/filters.tsx`, `.test.tsx` | Modify | Task 2 |
-| `components/gas/fuel-toggle.tsx`, `.test.tsx` | Modify | Task 2 |
-| `components/gas/settings-sheet.tsx`, `.test.tsx` | Modify | Task 3 |
-| `components/auth/login-gate.tsx`, `.test.tsx` | Modify | Task 4 |
-| `components/auth/map-provider-picker.tsx`, `.test.tsx` | Modify | Task 5 |
-| `components/auth/profile-menu.tsx`, `.test.tsx` | Modify | Task 6 |
-| `components/gas/station-list.tsx`, `.test.tsx` | Modify | Task 7 |
-| `components/gas/favorite-button.tsx`, `.test.tsx` | Modify | Task 7 |
-| `components/gas/favorites-list.tsx`, `.test.tsx` | Modify | Task 8 |
-| `components/gas/status-message.tsx`, `.test.tsx` | Modify | Task 9 |
-| `components/gas/map-view.tsx`, `.test.tsx` | Modify | Task 10 |
-| `app/page.tsx`, `.test.tsx` | Modify | Task 11 |
-| `components/ui/*`(19개 파일), `components/component-example.tsx`, `components/example.tsx` | Delete | Task 12 |
-| `components.json`, `app/globals.css`, `package.json`, `skills-lock.json`, `.claude/rules/shadcn-guard.md` | Modify/Delete | Task 12 |
+| `app/page.tsx`(헤더에 전환 버튼 추가), `.test.tsx` | Modify | Task 2 |
+| `components/gas/filters.tsx`, `.test.tsx` | Modify | Task 3 |
+| `components/gas/fuel-toggle.tsx`, `.test.tsx` | Modify | Task 3 |
+| `components/gas/settings-sheet.tsx`, `.test.tsx` | Modify | Task 4 |
+| `components/auth/login-gate.tsx`, `.test.tsx` | Modify | Task 5 |
+| `components/auth/map-provider-picker.tsx`, `.test.tsx` | Modify | Task 6 |
+| `components/auth/profile-menu.tsx`, `.test.tsx` | Modify | Task 7 |
+| `components/gas/station-list.tsx`, `.test.tsx` | Modify | Task 8 |
+| `components/gas/favorite-button.tsx`, `.test.tsx` | Modify | Task 8 |
+| `components/gas/favorites-list.tsx`, `.test.tsx` | Modify | Task 9 |
+| `components/gas/status-message.tsx`, `.test.tsx` | Modify | Task 10 |
+| `components/gas/map-view.tsx`, `.test.tsx` | Modify | Task 11 |
+| `app/page.tsx`(헤더에 즐겨찾기 전환 버튼), `.test.tsx` | Modify | Task 12 |
+| `components/ui/*`(19개 파일), `components/component-example.tsx`, `components/example.tsx` | Delete | Task 13 |
+| `components.json`, `app/globals.css`, `package.json`, `skills-lock.json`, `.claude/rules/shadcn-guard.md`, `next-themes` 의존성 | Modify/Delete | Task 13 |
 
 ## Tasks
 
-### Task 1: Astryx 설치 및 테마 프로바이더 설정 (다크/라이트 유지)
+### Task 1: Astryx 설치 및 테마 프로바이더 설정
 
-- **담당 판정 기준**: 없음(기반 작업, 모든 이후 Task·S10의 전제조건)
+- **담당 판정 기준**: 없음(기반 작업, 모든 이후 Task·S10·S13의 전제조건)
 - **크기**: S (2파일: `app/layout.tsx` 수정, `app/providers.tsx` 신규)
 - **의존성**: None
 - **참조**:
-  - `npm install @astryxdesign/core @astryxdesign/theme-neutral @stylexjs/stylex && npm install -D @astryxdesign/cli`
-  - `npx @astryxdesign/cli@latest init` (AGENTS.md/CLAUDE.md 가이드 자동 생성 — 생성되면 내용 확인 후 유지)
-  - `npx @astryxdesign/cli@latest docs theme` — 다크/라이트 전환 정확한 API 확인(아키텍처 결정 참고)
+  - `bun add @astryxdesign/core @astryxdesign/theme-neutral @stylexjs/stylex && bun add -d @astryxdesign/cli` (완료됨)
+  - `bunx astryx init` (완료됨 — CLAUDE.md/AGENTS.md/GEMINI.md에 가이드 생성됨)
+  - `bunx astryx docs use-a-theme` 확인 결과: `<Theme mode="light"|"dark"|"system">` React prop으로 전환(CSS 클래스 아님). `next-themes`는 제거하고 이 mode state로 단일화(위 아키텍처 결정)
   - `next-best-practices` 스킬: RSC 레이아웃 경계
 - **구현 대상**:
-  - `app/providers.tsx` (신규, `'use client'`): `<Theme theme={neutralTheme}>` + 기존 next-themes `dark` 클래스와 Astryx 다크 변형 연동
-  - `app/layout.tsx`: `<Providers>`로 children 감싸기
+  - `bunx astryx theme add neutral` 실행 → `astryx-themes.ts` 생성
+  - `app/providers.tsx` (신규, `'use client'`): `<Theme theme={themes.neutral} mode={mode}>` + mode state를 localStorage와 동기화하는 Context/hook 제공(Task 2가 이 hook으로 토글 버튼을 만든다)
+  - `app/layout.tsx`: `next-themes`의 `ThemeProvider` 제거, `<Providers>`로 교체
 - **검증**:
   - `bun run build` 성공
   - `bun run dev` 부팅 후 기존 화면(아직 shadcn)이 그대로 정상 렌더 — Astryx 설치가 기존 화면을 깨지 않음을 확인
-  - 다크/라이트 토글 시 Astryx 테마 속성이 next-themes의 `dark` 클래스와 함께 바뀌는지 간단한 테스트 컴포넌트로 확인 (임시 스모크, 커밋에는 제거)
+  - mode state 전환이 실제로 동작하는지는 Task 2(토글 버튼)에서 검증한다 — 여기서는 provider가 에러 없이 렌더되는 것까지만 확인
 
 ---
 
-### Task 2: 유종·브랜드·셀프주유소 필터 (S4)
+### Task 2: 다크/라이트 전환 버튼 추가 (S13, 신규 기능)
+
+- **담당 판정 기준**: S13-1, S13-2, S13-3
+- **크기**: S (2파일: `app/page.tsx` 헤더 수정, `.test.tsx`)
+- **의존성**: Task 1
+- **참조**: 없음
+- **구현 대상**:
+  - `app/page.tsx`의 `StationSearch` 헤더에 Astryx `Button`(또는 `IconButton`) 추가, `onClick`으로 Task 1의 mode hook 토글
+  - 버튼의 라벨/아이콘이 현재 mode를 반영(S13-2)
+  - mode를 localStorage에 저장해 새로고침 후에도 유지(S13-3) — Task 1의 hook이 이미 localStorage와 동기화하므로 이 Task는 그 hook을 소비만 한다
+- **검증**: `bun run test -- page` (새 `[S13-*]` 테스트 추가: 버튼 클릭 시 모드 전환, 새로고침 시뮬레이션 후 localStorage 값으로 모드 복원), `bun run typecheck`
+
+---
+
+### Task 3: 유종·브랜드·셀프주유소 필터 (S4)
 
 - **담당 판정 기준**: S4-1, S4-2, S4-3, S4-4, INV-2(체크박스·스위치·토글의 role이 교체 전과 동등한 유형으로 유지됨 — 실제 증거가 여기서 나온다)
 - **크기**: M (4파일: filters.tsx/.test.tsx, fuel-toggle.tsx/.test.tsx)
@@ -99,18 +115,18 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 3: 설정 시트 (S6)
+### Task 4: 설정 시트 (S6)
 
 - **담당 판정 기준**: S6-1, S6-2, INV-2(토글 role 동등성)
 - **크기**: S (2파일)
-- **의존성**: Task 1, Task 2 (ToggleButtonGroup role 확인 결과 재사용)
+- **의존성**: Task 1, Task 3 (ToggleButtonGroup role 확인 결과 재사용)
 - **참조**: 없음
 - **구현 대상**: `components/gas/settings-sheet.tsx`(SheetTrigger의 Button→Button, Sheet→Drawer, ToggleGroup→ToggleButtonGroup), `.test.tsx`
 - **검증**: `bun run test -- settings-sheet`, `bun run typecheck`
 
 ---
 
-### Checkpoint: Task 1~3 이후
+### Checkpoint: Task 1~4 이후
 - [ ] `bun run test` 전체 통과
 - [ ] `bun run build` 성공
 - [ ] `scripts/spec-coverage.sh astryx-design-migration --tests` (S4, S6 커버리지 확인)
@@ -118,7 +134,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 4: 로그인 게이트 (S1)
+### Task 5: 로그인 게이트 (S1)
 
 - **담당 판정 기준**: S1-1, S1-2
 - **크기**: S (2파일)
@@ -129,7 +145,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 5: 지도 공급자 선택 화면 (S2)
+### Task 6: 지도 공급자 선택 화면 (S2)
 
 - **담당 판정 기준**: S2-1, S2-2
 - **크기**: S (2파일)
@@ -140,7 +156,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 6: 프로필 메뉴 (S3)
+### Task 7: 프로필 메뉴 (S3)
 
 - **담당 판정 기준**: S3-1, S3-2, INV-2(DropdownMenu 항목의 role 동등성)
 - **크기**: S (2파일)
@@ -151,7 +167,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Checkpoint: Task 4~6 이후
+### Checkpoint: Task 5~7 이후
 - [ ] `bun run test` 전체 통과
 - [ ] `bun run build` 성공
 - [ ] `scripts/spec-coverage.sh astryx-design-migration --tests` (S1, S2, S3 커버리지 확인)
@@ -159,7 +175,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 7: 주유소 리스트 + 즐겨찾기 토글 (S5, S7)
+### Task 8: 주유소 리스트 + 즐겨찾기 토글 (S5, S7)
 
 - **담당 판정 기준**: S5-1, S5-2, S5-3, S5-4, S7-1, S7-2, S7-3, INV-2(즐겨찾기 버튼의 `aria-pressed` 등 상태 표현 유지 — 기존 favorite-button.test.tsx의 "starts unfilled (aria-pressed=false)" 테스트가 그 증거)
 - **크기**: M (4파일: station-list.tsx/.test.tsx, favorite-button.tsx/.test.tsx)
@@ -173,7 +189,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 8: 즐겨찾기 목록 화면 (S8)
+### Task 9: 즐겨찾기 목록 화면 (S8)
 
 - **담당 판정 기준**: S8-1, S8-2, S8-3
 - **크기**: S (2파일)
@@ -184,7 +200,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 9: 조회 상태 안내 (S9)
+### Task 10: 조회 상태 안내 (S9)
 
 - **담당 판정 기준**: S9-1, S9-2, S9-3, S9-4
 - **크기**: S (2파일)
@@ -195,7 +211,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 10: 지도 표시 (S11)
+### Task 11: 지도 표시 (S11)
 
 plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page.tsx)를 묶었으나, 두 파일은 import 관계도 공유 상태도 없는 독립적인 변경이라 분리한다.
 
@@ -208,7 +224,7 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 
 ---
 
-### Task 11: 검색/즐겨찾기 화면 전환 헤더 버튼 (S12)
+### Task 12: 검색/즐겨찾기 화면 전환 헤더 버튼 (S12)
 
 - **담당 판정 기준**: S12-1, S12-2
 - **크기**: S (2파일)
@@ -219,7 +235,7 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 
 ---
 
-### Checkpoint: Task 7~11 이후
+### Checkpoint: Task 8~12 이후
 - [ ] `bun run test` 전체 통과
 - [ ] `bun run build` 성공
 - [ ] `scripts/spec-coverage.sh astryx-design-migration --tests` (S5, S7, S8, S9, S11, S12, INV-2 커버리지 확인)
@@ -227,13 +243,13 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 
 ---
 
-### Task 12: shadcn 완전 제거 및 정리 (INV-1, S10, INV-2 최종 확인)
+### Task 13: shadcn 완전 제거 및 정리 (INV-1, S10, INV-2 최종 확인)
 
-plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 2·3·6·7에서 이미 나온다(각 Task에 담당 기준으로 배정함). 이 Task는 그 증거들을 한 번 더 모아 빠진 게 없는지 훑는 최종 확인만 한다 — 새 증거를 여기서 처음 만드는 게 아니다.
+plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8에서 이미 나온다(각 Task에 담당 기준으로 배정함). 이 Task는 그 증거들을 한 번 더 모아 빠진 게 없는지 훑는 최종 확인만 한다 — 새 증거를 여기서 처음 만드는 게 아니다.
 
-- **담당 판정 기준**: INV-1, S10 (INV-2는 Task 2, 3, 6, 7에서 1차 증명됨 — 여기서는 최종 확인만)
+- **담당 판정 기준**: INV-1, S10 (INV-2는 Task 3, 4, 7, 8에서 1차 증명됨 — 여기서는 최종 확인만)
 - **크기**: M (삭제 위주: `components/ui/*` 19개, `component-example.tsx`, `example.tsx`, `components.json`, `package.json`의 shadcn 관련 의존성, `app/globals.css`의 shadcn import, `.claude/rules/shadcn-guard.md`, `skills-lock.json`의 `shadcn` 항목)
-- **의존성**: Task 2~11 전부 (모든 화면이 더 이상 shadcn을 import하지 않아야 삭제 가능)
+- **의존성**: Task 2~12 전부 (모든 화면이 더 이상 shadcn을 import하지 않아야 삭제 가능)
 - **참조**: 없음
 - **구현 대상**:
   - 위 삭제 대상 전부 삭제/수정
@@ -243,14 +259,14 @@ plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 2·3·6·7�
   - `bun run test` 전체 통과
   - 다크 모드와 라이트 모드 각각에서 모든 화면을 열어 배색이 바뀌고 기능은 동일함을 확인 (S10, Browser MCP 또는 수동)
   - `grep -r "shadcn" package.json components.json` 결과 없음
-  - Task 2·3·6·7의 role 관련 테스트(`getByRole` 단언들)가 전부 여전히 통과하는지 재확인 (INV-2 최종 확인)
+  - Task 3·4·7·8의 role 관련 테스트(`getByRole` 단언들)가 전부 여전히 통과하는지 재확인 (INV-2 최종 확인)
 
 ---
 
 ### 최종 Checkpoint
-- [ ] spec.md의 **End-to-end 검증** 절차(1~10단계)를 실행하고, 통과한 판정 기준의 체크박스를 spec.md에서 켠다
+- [ ] spec.md의 **End-to-end 검증** 절차(1~11단계)를 실행하고, 통과한 판정 기준의 체크박스를 spec.md에서 켠다
 - [ ] `web-design-guidelines` 스킬로 전체 화면 접근성 점검
 
 ## 미결정 항목
 
-- Astryx의 정확한 다크/라이트 전환 API(클래스명 또는 속성)는 Task 1에서 설치 후 직접 확인한다 — 지금은 조사로 확정 못 함(위 아키텍처 결정에 근거 명시)
+- 없음 (다크/라이트 전환 API는 `bunx astryx docs use-a-theme`로 확인 완료 — 위 아키텍처 결정 참고. 실제 전환 버튼 부재 발견에 따른 범위 변경은 사용자 승인 받아 spec.md/plan.md에 반영 완료)
