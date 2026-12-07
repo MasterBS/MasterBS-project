@@ -66,7 +66,7 @@ CLI로 확인한 실제 import 경로:
 
 ## Tasks
 
-### Task 1: Astryx 설치 및 테마 프로바이더 설정
+### Task 1: Astryx 설치 및 테마 프로바이더 설정 — ✅ 완료
 
 - **담당 판정 기준**: 없음(기반 작업, 모든 이후 Task·S10·S13의 전제조건)
 - **크기**: S (2파일: `app/layout.tsx` 수정, `app/providers.tsx` 신규)

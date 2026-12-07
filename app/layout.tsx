@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { ThemeProvider } from "next-themes";
 import { SessionProvider } from "next-auth/react";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { Providers } from "./providers";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
@@ -24,9 +26,9 @@ export default function RootLayout({
   return (
     <html lang="ko" suppressHydrationWarning>
       <body className={`${inter.variable} antialiased`}>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+        <Providers>
           <SessionProvider>{children}</SessionProvider>
-        </ThemeProvider>
+        </Providers>
         <ServiceWorkerRegister />
       </body>
     </html>
