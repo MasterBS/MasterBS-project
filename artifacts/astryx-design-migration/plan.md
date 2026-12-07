@@ -25,7 +25,7 @@ None — 기존 데이터 모델·API 변경 없음.
 | `vercel-react-best-practices` | 전체 | 컴포넌트 교체 시 불필요한 리렌더·번들 크기 회귀 방지 |
 | `web-design-guidelines` | 최종 Checkpoint | 교체 완료 후 전체 화면 접근성·인터페이스 가이드라인 점검 |
 
-`shadcn` 스킬(skills-lock.json 등록)은 이번 작업의 대상이 아니라 **제거 대상**이다 — Task 11에서 같이 정리한다.
+`shadcn` 스킬(skills-lock.json 등록)은 이번 작업의 대상이 아니라 **제거 대상**이다 — Task 12에서 같이 정리한다.
 
 ## shadcn → Astryx 컴포넌트 매핑
 
@@ -37,11 +37,11 @@ CLI로 확인한 실제 import 경로:
 | card | Card | `@astryxdesign/core/Card` |
 | checkbox | CheckboxInput | `@astryxdesign/core/CheckboxInput` |
 | switch | Switch | `@astryxdesign/core/Switch` |
-| field, label, input-group | Field, FieldLabel, InputGroup, InputGroupText | `@astryxdesign/core/Field`, `@astryxdesign/core/InputGroup` |
+| field, label, input-group | FieldSet, FieldLegend, FieldGroup, Field, FieldLabel, FieldDescription, InputGroup, InputGroupText (filters.tsx가 실제로 쓰는 하위 컴포넌트 전부. CLI 문서로 각 역할 재확인) | `@astryxdesign/core/Field`, `@astryxdesign/core/InputGroup` |
 | dropdown-menu | DropdownMenu(+Item/Group/RadioGroup/RadioItem) | `@astryxdesign/core/DropdownMenu` |
 | sheet | Drawer(+DrawerHeader) | `@astryxdesign/core/Drawer` |
 | toggle, toggle-group | ToggleButton, ToggleButtonGroup | `@astryxdesign/core/ToggleButtonGroup` |
-| alert-dialog, dialog, select, input, textarea, badge, combobox, separator | (component-example.tsx에서만 쓰여 이번 범위 아님 — Task 11에서 파일째 삭제) | — |
+| alert-dialog, dialog, select, input, textarea, badge, combobox, separator | (component-example.tsx에서만 쓰여 이번 범위 아님 — Task 12에서 파일째 삭제) | — |
 
 ## 영향 받는 파일
 
@@ -59,9 +59,9 @@ CLI로 확인한 실제 import 경로:
 | `components/gas/favorites-list.tsx`, `.test.tsx` | Modify | Task 8 |
 | `components/gas/status-message.tsx`, `.test.tsx` | Modify | Task 9 |
 | `components/gas/map-view.tsx`, `.test.tsx` | Modify | Task 10 |
-| `app/page.tsx`, `.test.tsx` | Modify | Task 10 |
-| `components/ui/*`(19개 파일), `components/component-example.tsx`, `components/example.tsx` | Delete | Task 11 |
-| `components.json`, `app/globals.css`, `package.json`, `skills-lock.json`, `.claude/rules/shadcn-guard.md` | Modify/Delete | Task 11 |
+| `app/page.tsx`, `.test.tsx` | Modify | Task 11 |
+| `components/ui/*`(19개 파일), `components/component-example.tsx`, `components/example.tsx` | Delete | Task 12 |
+| `components.json`, `app/globals.css`, `package.json`, `skills-lock.json`, `.claude/rules/shadcn-guard.md` | Modify/Delete | Task 12 |
 
 ## Tasks
 
@@ -87,7 +87,7 @@ CLI로 확인한 실제 import 경로:
 
 ### Task 2: 유종·브랜드·셀프주유소 필터 (S4)
 
-- **담당 판정 기준**: S4-1, S4-2, S4-3, S4-4
+- **담당 판정 기준**: S4-1, S4-2, S4-3, S4-4, INV-2(체크박스·스위치·토글의 role이 교체 전과 동등한 유형으로 유지됨 — 실제 증거가 여기서 나온다)
 - **크기**: M (4파일: filters.tsx/.test.tsx, fuel-toggle.tsx/.test.tsx)
 - **의존성**: Task 1
 - **참조**: `artifacts/cheap-gas-finder/learnings.md`의 "shadcn ToggleGroup(type=\"single\")의 item은 role=\"radio\"다" 항목 — Astryx ToggleButtonGroup도 렌더된 DOM으로 role 확인 후 테스트 작성
@@ -101,11 +101,11 @@ CLI로 확인한 실제 import 경로:
 
 ### Task 3: 설정 시트 (S6)
 
-- **담당 판정 기준**: S6-1, S6-2
+- **담당 판정 기준**: S6-1, S6-2, INV-2(토글 role 동등성)
 - **크기**: S (2파일)
 - **의존성**: Task 1, Task 2 (ToggleButtonGroup role 확인 결과 재사용)
 - **참조**: 없음
-- **구현 대상**: `components/gas/settings-sheet.tsx`(Sheet→Drawer, ToggleGroup→ToggleButtonGroup), `.test.tsx`
+- **구현 대상**: `components/gas/settings-sheet.tsx`(SheetTrigger의 Button→Button, Sheet→Drawer, ToggleGroup→ToggleButtonGroup), `.test.tsx`
 - **검증**: `bun run test -- settings-sheet`, `bun run typecheck`
 
 ---
@@ -142,7 +142,7 @@ CLI로 확인한 실제 import 경로:
 
 ### Task 6: 프로필 메뉴 (S3)
 
-- **담당 판정 기준**: S3-1, S3-2
+- **담당 판정 기준**: S3-1, S3-2, INV-2(DropdownMenu 항목의 role 동등성)
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
@@ -161,7 +161,7 @@ CLI로 확인한 실제 import 경로:
 
 ### Task 7: 주유소 리스트 + 즐겨찾기 토글 (S5, S7)
 
-- **담당 판정 기준**: S5-1, S5-2, S5-3, S5-4, S7-1, S7-2, S7-3
+- **담당 판정 기준**: S5-1, S5-2, S5-3, S5-4, S7-1, S7-2, S7-3, INV-2(즐겨찾기 버튼의 `aria-pressed` 등 상태 표현 유지 — 기존 favorite-button.test.tsx의 "starts unfilled (aria-pressed=false)" 테스트가 그 증거)
 - **크기**: M (4파일: station-list.tsx/.test.tsx, favorite-button.tsx/.test.tsx)
 - **의존성**: Task 1
 - **참조**: 없음
@@ -195,33 +195,45 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 10: 지도 표시 및 헤더 전환 버튼 (S11, S12)
+### Task 10: 지도 표시 (S11)
 
-- **담당 판정 기준**: S11-1, S11-2, S12-1, S12-2
-- **크기**: M (4파일: map-view.tsx/.test.tsx, app/page.tsx/.test.tsx)
+plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page.tsx)를 묶었으나, 두 파일은 import 관계도 공유 상태도 없는 독립적인 변경이라 분리한다.
+
+- **담당 판정 기준**: S11-1, S11-2
+- **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**:
-  - `components/gas/map-view.tsx`(에러 재시도 Button→Button — Kakao/Naver/Tmap SDK 렌더 부분은 변경 없음)
-  - `app/page.tsx`(헤더의 하트 아이콘 버튼, "검색으로 돌아가기" 버튼→Button)
-  - 두 `.test.tsx`
-- **검증**: `bun run test -- map-view page`, `bun run typecheck`
+- **구현 대상**: `components/gas/map-view.tsx`(에러 재시도 Button→Button — Kakao/Naver/Tmap SDK 렌더 부분은 변경 없음), `.test.tsx`
+- **검증**: `bun run test -- map-view`, `bun run typecheck`
 
 ---
 
-### Checkpoint: Task 7~10 이후
+### Task 11: 검색/즐겨찾기 화면 전환 헤더 버튼 (S12)
+
+- **담당 판정 기준**: S12-1, S12-2
+- **크기**: S (2파일)
+- **의존성**: Task 1
+- **참조**: 없음
+- **구현 대상**: `app/page.tsx`(헤더의 하트 아이콘 버튼, "검색으로 돌아가기" 버튼→Button), `.test.tsx`
+- **검증**: `bun run test -- page`, `bun run typecheck`
+
+---
+
+### Checkpoint: Task 7~11 이후
 - [ ] `bun run test` 전체 통과
 - [ ] `bun run build` 성공
-- [ ] `scripts/spec-coverage.sh astryx-design-migration --tests` (S5, S7, S8, S9, S11, S12 커버리지 확인)
+- [ ] `scripts/spec-coverage.sh astryx-design-migration --tests` (S5, S7, S8, S9, S11, S12, INV-2 커버리지 확인)
 - [ ] 검색→리스트→즐겨찾기 토글→즐겨찾기 목록→검색 복귀, 지도 표시까지 전체 화면이 Astryx로 동작
 
 ---
 
-### Task 11: shadcn 완전 제거 및 정리 (INV-1, INV-2, S10)
+### Task 12: shadcn 완전 제거 및 정리 (INV-1, S10, INV-2 최종 확인)
 
-- **담당 판정 기준**: INV-1, INV-2, S10
+plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 2·3·6·7에서 이미 나온다(각 Task에 담당 기준으로 배정함). 이 Task는 그 증거들을 한 번 더 모아 빠진 게 없는지 훑는 최종 확인만 한다 — 새 증거를 여기서 처음 만드는 게 아니다.
+
+- **담당 판정 기준**: INV-1, S10 (INV-2는 Task 2, 3, 6, 7에서 1차 증명됨 — 여기서는 최종 확인만)
 - **크기**: M (삭제 위주: `components/ui/*` 19개, `component-example.tsx`, `example.tsx`, `components.json`, `package.json`의 shadcn 관련 의존성, `app/globals.css`의 shadcn import, `.claude/rules/shadcn-guard.md`, `skills-lock.json`의 `shadcn` 항목)
-- **의존성**: Task 2~10 전부 (모든 화면이 더 이상 shadcn을 import하지 않아야 삭제 가능)
+- **의존성**: Task 2~11 전부 (모든 화면이 더 이상 shadcn을 import하지 않아야 삭제 가능)
 - **참조**: 없음
 - **구현 대상**:
   - 위 삭제 대상 전부 삭제/수정
@@ -231,6 +243,7 @@ CLI로 확인한 실제 import 경로:
   - `bun run test` 전체 통과
   - 다크 모드와 라이트 모드 각각에서 모든 화면을 열어 배색이 바뀌고 기능은 동일함을 확인 (S10, Browser MCP 또는 수동)
   - `grep -r "shadcn" package.json components.json` 결과 없음
+  - Task 2·3·6·7의 role 관련 테스트(`getByRole` 단언들)가 전부 여전히 통과하는지 재확인 (INV-2 최종 확인)
 
 ---
 
