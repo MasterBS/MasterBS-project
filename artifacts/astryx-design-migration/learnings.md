@@ -57,3 +57,18 @@ date: 2026-12-08
 **에피소드**: plan.md Task 3 매핑표는 "field, label, input-group → FieldSet, FieldLegend, FieldGroup, Field, FieldLabel, FieldDescription, InputGroup, InputGroupText"로 적어뒀는데, 실제로 `bunx astryx component FieldSet`을 돌리자 `Error: No component named "FieldSet"`이 떴다. `filters.tsx`/`fuel-toggle.tsx` 구현 직전에 jsdom에 실제로 렌더해 `container.innerHTML`을 파일로 떠서(stdout으로는 `screen.debug()`가 `bun run test` 출력에 안 잡혔다 — `writeFileSync`로 직접 떠야 확실) role을 확인한 뒤에야 정확한 테스트/구현을 쓸 수 있었다. 이 role 차이를 몰랐다면 `app/page.test.tsx`의 `getByRole("radio", {name: "경유"})` 두 곳이 왜 깨지는지 모른 채 디버깅했을 것.
 
 **증거**: `bunx astryx component FieldSet` → `Error: No component named "FieldSet"`. jsdom 렌더 결과 덤프에서 `<input type="checkbox" checked>`(CheckboxInput, role 없음=암묵 checkbox), `<input type="checkbox" role="switch">`(Switch), `<button aria-pressed="true" aria-label="휘발유">`(ToggleButton, role 없음=암묵 button) 확인. `app/page.test.tsx` `getByRole("radio", ...)` → `getByRole("button", ...)` 2곳 수정 후 `bun run test` 179/179 통과.
+
+---
+triggers: [Drawer, showModal, "dialog.showModal is not a function", HTMLDialogElement, jsdom dialog, Sheet 마이그레이션, toBeInTheDocument 실패, 닫힌 Drawer에 텍스트가 보임, Radix Sheet unmount]
+status: verified
+scope: this-repo (vitest.setup.ts, @astryxdesign/core 0.7.19)
+date: 2026-12-08
+---
+
+## Astryx Drawer는 네이티브 `<dialog>`를 쓴다(jsdom 폴리필 필요) + 닫혀 있어도 content가 DOM에서 사라지지 않는다(Radix Sheet와 다름)
+
+**지시문**: (1) Astryx `Drawer`(및 `Dialog`)는 내부적으로 `<dialog>.showModal()`을 호출한다. jsdom은 `HTMLDialogElement.prototype.showModal`/`close`를 구현하지 않아 `dialog.showModal is not a function`로 테스트가 깨진다 — `vitest.setup.ts`에 `open` 속성 토글 + `open`/`close` 이벤트 발행만 흉내내는 전역 폴리필을 한 번 추가하면 된다(컴포넌트별로 따로 처리할 필요 없음). (2) Radix 기반 shadcn `Sheet`/`Dialog`는 닫혀 있을 때 content를 DOM에서 완전히 unmount하지만, Astryx `Drawer`는 `isOpen=false`여도 children을 계속 렌더한다 — 네이티브 `<dialog>`가 `open` 속성 없을 때 `display: none`이 되는 것으로 "안 보임"을 구현한다(jsdom도 이 UA 기본 스타일은 적용한다). 따라서 "닫혀 있으면 이 텍스트가 없어야 한다"류 테스트는 `.not.toBeInTheDocument()`가 아니라 `.not.toBeVisible()`로 써야 한다 — 전자는 이제 거짓으로 실패한다(텍스트가 DOM에는 있지만 안 보일 뿐이므로 실사용자·스크린리더 경험은 동일하다).
+
+**에피소드**: Task 4(설정 시트, Sheet→Drawer)에서 `bun run test -- settings-sheet`가 전부 `dialog.showModal is not a function`로 깨져서 `vitest.setup.ts`에 폴리필을 추가해 해결했다. 그 다음 전체 `bun run test`에서 `app/page.test.tsx`의 다른 feature(sso-login, map-provider-selection) 테스트 2개가 "선택 화면 대신 검색 화면에 진입했다"를 `queryByText(...).not.toBeInTheDocument()`로 검증하다가 실패했는데, 원인은 그 테스트가 쓰는 캡션 문구("지도 provider를 선택하세요")가 **마침 로그인 때의 지도 공급자 선택 화면과 설정 시트 둘 다에 쓰이는 동일 문자열**이라서, 검색 화면에 전환된 후에도 닫힌 SettingsSheet의 Drawer content가 DOM에 남아있어 `queryByText`가 그걸 찾아버린 것. `toBeVisible()`로 바꾸자 정상 통과.
+
+**증거**: 폴리필 추가 전 `bun run test -- settings-sheet` → 5 failed(`TypeError: dialog.showModal is not a function`). 폴리필 후 6/6 통과. `app/page.test.tsx` 두 테스트를 `.not.toBeVisible()`로 수정 후 `bun run test` 전체 179/179 통과.

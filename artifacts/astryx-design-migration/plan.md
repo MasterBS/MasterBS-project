@@ -116,14 +116,16 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 4: 설정 시트 (S6)
+### Task 4: 설정 시트 (S6) — ✅ 완료
 
 - **담당 판정 기준**: S6-1, S6-2, INV-2(토글 role 동등성)
 - **크기**: S (2파일)
 - **의존성**: Task 1, Task 3 (ToggleButtonGroup role 확인 결과 재사용)
 - **참조**: 없음
-- **구현 대상**: `components/gas/settings-sheet.tsx`(SheetTrigger의 Button→Button, Sheet→Drawer, ToggleGroup→ToggleButtonGroup), `.test.tsx`
-- **검증**: `bun run test -- settings-sheet`, `bun run typecheck`
+- **구현 대상**: `components/gas/settings-sheet.tsx`(SheetTrigger+Button→`IconButton`, Sheet→`Drawer`(DrawerHeader 등 하위 컴포넌트 없음 — `Heading`/`Text`로 직접 구성), ToggleGroup→ToggleButtonGroup), `.test.tsx`(role 변경 반영)
+  - `vitest.setup.ts`: jsdom에 없는 `HTMLDialogElement.showModal`/`close` 폴리필 추가(Astryx Drawer/Dialog 전체에 필요 — 위 학습 참고)
+  - `app/page.test.tsx`: 설정 시트의 `getByRole("radio", ...)` 1곳 → `button`, 닫힌 Drawer가 content를 DOM에 유지하는 것 때문에 깨진 다른 feature(sso-login/map-provider-selection) 테스트 2곳을 `.not.toBeInTheDocument()` → `.not.toBeVisible()`로 수정
+- **검증**: `bun run test -- settings-sheet` 통과, `bun run test` 전체 179/179, `bun run typecheck`, `bun run build` 성공
 
 ---
 

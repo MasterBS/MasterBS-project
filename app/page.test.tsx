@@ -375,7 +375,7 @@ describe("Page [S1-1][S2]", () => {
     expect(await screen.findByTestId("map-view-mock")).toHaveAttribute("data-provider", "naver");
 
     await user.click(screen.getByRole("button", { name: "설정" }));
-    await user.click(await screen.findByRole("radio", { name: "카카오맵" }));
+    await user.click(await screen.findByRole("button", { name: "카카오맵" }));
 
     expect(screen.getByTestId("map-view-mock")).toHaveAttribute("data-provider", "kakao");
     expect(useStationsMock).toHaveBeenLastCalledWith(
@@ -497,7 +497,7 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
     // S12-1: 계정에 저장(호출)됐다
     expect(setProviderSpy).toHaveBeenCalledWith("naver");
     // S12-2: 선택 화면 대신 검색 화면에 진입했다
-    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeInTheDocument();
+    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeVisible();
     expect(screen.getByText("내 주변 저가 주유소 TOP5")).toBeInTheDocument();
   });
 
@@ -506,7 +506,7 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
 
     render(<Page />);
 
-    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeInTheDocument();
+    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeVisible();
     expect(screen.getByText("내 주변 저가 주유소 TOP5")).toBeInTheDocument();
     expect(useGeolocationMock).toHaveBeenCalled();
   });
