@@ -49,6 +49,7 @@ export function MapView({
   if (hasError) {
     return (
       <EmptyState
+        headingLevel={2}
         title="지도를 불러오지 못했어요. 다시 시도해주세요"
         actions={<Button label="다시 시도" variant="secondary" size="sm" onClick={handleRetry} />}
       />

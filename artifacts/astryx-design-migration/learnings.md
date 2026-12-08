@@ -102,3 +102,18 @@ date: 2026-12-08
 **에피소드**: `grep -rln "@/lib/utils"`가 전부 `components/ui/*`와 데모 파일만 나와서 `lib/utils.ts`를 plan.md에 없었지만 추가로 지웠다. `app/globals.css`를 통째로 비웠다가 `bun run build`가 실패할까 걱정했는데, Tailwind 유틸리티 클래스(mx-auto, flex, gap-* 등)는 전부 shadcn 토큰이 아니라 Tailwind 자체 유틸리티라서(Task 3부터 shadcn 색상 토큰 클래스를 안 쓰도록 계속 피해왔다) `@import "tailwindcss";` 한 줄만 남겨도 문제없이 빌드+테스트 통과했다. S10 검증은 처음엔 `bun run dev` + Playwright로 실제로 보려 했으나 로그인 게이트에 막혀서, `<Theme mode="light">`와 `<Theme mode="dark">`를 각각 렌더해 `container.innerHTML`을 비교하는 방식으로 전환했다.
 
 **증거**: `grep -rln 'from "@/lib/utils"'` → shadcn 파일만. `bun install` 후 "Removed: 7". `app/globals.css`를 `@import "tailwindcss";` 한 줄로 줄인 뒤 `bun run build` 성공 + `bun run test` 181/181. light/dark 렌더 DOM diff에서 `data-theme="light"` vs `data-theme="dark"` 확인, `providers.test.tsx`에 영구 테스트로 추가.
+
+---
+triggers: [web-design-guidelines, EmptyState headingLevel, h1 h3 skip, heading hierarchy, Astryx EmptyState h3, Banner title heading]
+status: verified
+scope: this-repo (@astryxdesign/core 0.7.19)
+date: 2026-12-08
+---
+
+## Astryx `EmptyState`의 `title`은 기본으로 `<h3>`를 렌더한다(`Banner`의 `title`은 아님) — 호출 맥락의 실제 heading 구조를 먼저 확인해야 한다
+
+**지시문**: `bunx astryx component <X>`의 prop 설명만 보고 "title이니까 평범한 텍스트겠지"라고 넘기지 않는다. 실제로 jsdom에 렌더해서 `<h[1-6]` 태그가 나오는지 확인한다(이번에 확인한 바: `EmptyState.title`→`<h3>`, `Banner.title`→헤딩 아님). 헤딩을 렌더하는 컴포넌트를 쓰기 전에는 `grep -rn "Heading\\b\|<h[1-6]" app components`로 그 페이지에 실제로 어떤 레벨의 헤딩이 이미 있는지 먼저 확인하고, 그 바로 아래 레벨을 명시적으로 지정한다(`headingLevel` prop). 같은 컴포넌트가 호출 맥락에 따라 다른 자리(어떤 화면에서는 h1 바로 아래, 다른 화면에서는 heading이 전혀 없는 화면 전체)에 쓰인다면, 컴포넌트 내부에 레벨을 하드코딩하지 말고 prop으로 열어 호출자가 맥락에 맞게 넘기게 한다.
+
+**에피소드**: `web-design-guidelines` 스킬로 최종 점검하면서, 마이그레이션 전엔 `<p>`/`<span>`이던 상태 메시지(`status-message.tsx`, `map-view.tsx`)를 Astryx `EmptyState`로 바꾸면서 의도치 않게 `<h1>`(page.tsx) 바로 아래 `<h3>`가 생겨 레벨을 건너뛰는 문제가 새로 생겼다는 걸 발견했다. 마이그레이션 전엔 이 컴포넌트들이 헤딩이 아니었으니 이 문제 자체가 없었다 — "컴포넌트를 더 적합한 것으로 바꿨다"가 "구조적으로 더 나빠진 부분이 생겼다"를 가릴 수 있다는 걸 보여준다. `AccountErrorMessage`는 즐겨찾기 목록 화면(h1 아래, h2가 맞음)과 계정 조회 실패로 화면 전체가 그것만 보여줄 때(헤딩이 전혀 없음, h1이 맞음) 두 군데서 다른 레벨이 맞아서, 컴포넌트 내부 하드코딩 대신 `headingLevel` prop을 열어 호출자가 넘기게 했다.
+
+**증거**: jsdom 렌더 덤프에서 `EmptyState`는 `<h3 class="astryx-empty-state-title...">`, `Banner`는 title 자리에 헤딩 태그 없음. `grep -n "Heading\\b\|<h[1-6]" app components`로 전체 앱에 `<h1>`(page.tsx)과 `<h2>`(settings-sheet.tsx)만 있고 그 사이 레벨이 없음을 확인. `status-message.tsx`의 4개 EmptyState와 `map-view.tsx`의 1개에 `headingLevel={2}`(또는 `AccountErrorMessage`처럼 prop으로 열어 `app/page.tsx`에서 `headingLevel={1}`) 추가 후 `bun run test` 181/181, `bun run build` 성공.

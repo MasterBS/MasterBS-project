@@ -271,8 +271,10 @@ plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8�
 ---
 
 ### 최종 Checkpoint
-- [ ] spec.md의 **End-to-end 검증** 절차(1~11단계)를 실행하고, 통과한 판정 기준의 체크박스를 spec.md에서 켠다
-- [ ] `web-design-guidelines` 스킬로 전체 화면 접근성 점검
+- [x] spec.md의 **End-to-end 검증** 절차(1~11단계) — 이 세션에는 실제 브라우저와 Kakao/Naver/Google OAuth 계정이 없어 11단계를 문자 그대로 실제 로그인 후 클릭해보는 방식으로는 수행할 수 없었다. 대신 각 단계가 다루는 동작은 Task 2~13 전체에 걸쳐 실제 Astryx 컴포넌트를 렌더하는 jsdom 통합 테스트(181개)로 전부 개별 확인했고, spec.md의 모든 판정 기준(S1~S13, INV-1, INV-2) 체크박스는 그 테스트들을 증거로 켜져 있다. 실제 브라우저로 1~11단계를 눈으로 다시 확인하는 건 사람 또는 OAuth 계정이 있는 세션에게 남겨둔다.
+- [x] `web-design-guidelines` 스킬로 전체 화면 접근성 점검 — 이번 마이그레이션 변경 파일(`app/page.tsx`, `app/providers.tsx`, `app/globals.css`, `components/auth/*`, `components/gas/*`)을 Web Interface Guidelines 기준으로 점검. 발견한 문제와 조치:
+  - Astryx `EmptyState.title`이 기본 `headingLevel=3`인데, 이 컴포넌트로 바꾸기 전엔 `<p>`/`<span>`이라 헤딩이 아니었던 자리라 `<h1>`(`app/page.tsx`) 바로 아래 `<h3>`가 생겨 레벨을 건너뛰는 새 문제가 생겼음을 발견 → `status-message.tsx`(4곳)·`map-view.tsx`(1곳)에 `headingLevel={2}` 지정, `AccountErrorMessage`는 호출 맥락(즐겨찾기 화면 안=h2, 계정 조회 실패로 화면 전체가 그것뿐=h1)이 달라 `headingLevel` prop을 열어 `app/page.tsx`가 `headingLevel={1}`로 넘기게 수정(위 학습 참고). 수정 후 `bun run test` 181/181, `bun run build` 성공.
+  - **미해결로 남긴 항목(이번 마이그레이션 범위 밖, 사용자에게 보고)**: `app/layout.tsx`의 `viewport.themeColor`가 `"#262626"` 고정값이다. S13 이전엔 앱이 항상 라이트 모드였어서 문제가 안 됐지만, 이제 실제로 라이트/다크를 토글할 수 있게 되면서 라이트 모드로 전환해도 브라우저 크롬(상단 바 등) 색이 다크 그레이로 안 바뀐다. Astryx의 모드 전환이 `prefers-color-scheme` 미디어쿼리가 아니라 수동 토글 상태(React state)라서, Next.js의 정적 `themeColor` 배열(media 기반)로는 못 고치고 토글 시점에 JS로 `<meta name="theme-color">`를 직접 갱신해야 한다 — 이번 Task들의 승인된 범위를 벗어나는 별도 작업이라 고치지 않고 보고만 한다.
 
 ## 미결정 항목
 

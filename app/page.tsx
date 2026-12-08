@@ -192,7 +192,7 @@ function AuthenticatedApp() {
   if (mapProviderState.status === "error") {
     return (
       <main className="mx-auto max-w-sm p-4">
-        <AccountErrorMessage onRetry={mapProviderState.retry} />
+        <AccountErrorMessage onRetry={mapProviderState.retry} headingLevel={1} />
       </main>
     );
   }
