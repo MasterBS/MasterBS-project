@@ -159,14 +159,15 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 7: 프로필 메뉴 (S3)
+### Task 7: 프로필 메뉴 (S3) — ✅ 완료
 
 - **담당 판정 기준**: S3-1, S3-2, INV-2(DropdownMenu 항목의 role 동등성)
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `components/auth/profile-menu.tsx`(Button→Button, DropdownMenu→DropdownMenu), `.test.tsx`
-- **검증**: `bun run test -- profile-menu`, `bun run typecheck`
+- **구현 대상**: `components/auth/profile-menu.tsx`(트리거 Button→DropdownMenu의 `button` prop(아이콘 전용), DropdownMenuTrigger/Content→DropdownMenu 컴파운드 모드(children), DropdownMenuItem→DropdownMenuItem, DropdownMenuSeparator→DropdownMenuDivider), `.test.tsx`(role 확인 테스트 추가)
+  - jsdom 렌더 확인 결과: `role="menu"`/`role="menuitem"`(x2)/`role="separator"` — shadcn Radix와 동등한 role 유지
+- **검증**: `bun run test -- profile-menu` 통과, `bun run test` 전체 180/180(Task 5~7 체크포인트), `bun run typecheck`, `bun run build` 성공, `scripts/spec-coverage.sh astryx-design-migration --tests`에서 S1~S4, S6 전부 인용 확인(S5 이후는 미구현 Task라 예상대로 미인용)
 
 ---
 
