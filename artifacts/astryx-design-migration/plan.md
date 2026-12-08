@@ -215,7 +215,7 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 11: 지도 표시 (S11)
+### Task 11: 지도 표시 (S11) — ✅ 완료
 
 plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page.tsx)를 묶었으나, 두 파일은 import 관계도 공유 상태도 없는 독립적인 변경이라 분리한다.
 
@@ -223,8 +223,8 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `components/gas/map-view.tsx`(에러 재시도 Button→Button — Kakao/Naver/Tmap SDK 렌더 부분은 변경 없음), `.test.tsx`
-- **검증**: `bun run test -- map-view`, `bun run typecheck`
+- **구현 대상**: `components/gas/map-view.tsx`(에러 재시도 영역→`EmptyState`+`Button` — Kakao/Naver/Tmap SDK 렌더 부분은 변경 없음), `.test.tsx`(selector 변경 없음, `[S11-1]`/`[S11-2]` 인용 태그만 추가)
+- **검증**: `bun run test -- map-view` 통과, `bun run test` 전체 180/180, `bun run typecheck`, `bun run build` 성공
 
 ---
 

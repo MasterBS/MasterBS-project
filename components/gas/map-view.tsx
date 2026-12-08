@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@astryxdesign/core/Button";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
 import { KakaoMapView } from "./kakao-map-view";
 import { NaverMapView } from "./naver-map-view";
 import { TmapMapView } from "./tmap-map-view";
@@ -47,12 +48,10 @@ export function MapView({
 
   if (hasError) {
     return (
-      <div className="flex size-full flex-col items-center justify-center gap-3 p-4 text-center text-sm text-muted-foreground">
-        <p>지도를 불러오지 못했어요. 다시 시도해주세요</p>
-        <Button type="button" variant="outline" size="sm" onClick={handleRetry}>
-          다시 시도
-        </Button>
-      </div>
+      <EmptyState
+        title="지도를 불러오지 못했어요. 다시 시도해주세요"
+        actions={<Button label="다시 시도" variant="secondary" size="sm" onClick={handleRetry} />}
+      />
     );
   }
 
