@@ -145,7 +145,7 @@ describe("Page [S1-1][S2]", () => {
 
     expect(useStationsMock).toHaveBeenLastCalledWith(expect.objectContaining({ fuel: "gasoline" }));
 
-    await user.click(screen.getByRole("radio", { name: "경유" }));
+    await user.click(screen.getByRole("button", { name: "경유" }));
 
     expect(useStationsMock).toHaveBeenLastCalledWith(expect.objectContaining({ fuel: "diesel" }));
   });
@@ -195,7 +195,7 @@ describe("Page [S1-1][S2]", () => {
     expect(screen.getByTestId("map-view-mock")).toHaveAttribute("data-selected-id", "2");
   });
 
-  it("[S3] unchecking a brand filter re-calls useStations with the remaining brands", async () => {
+  it("[S3][S4-1] unchecking a brand filter re-calls useStations with the remaining brands", async () => {
     const user = userEvent.setup();
     useGeolocationMock.mockReturnValue({
       status: "success",
@@ -217,7 +217,7 @@ describe("Page [S1-1][S2]", () => {
     );
   });
 
-  it("[S4-1] turning on the self-service filter re-calls useStations with selfOnly=true", async () => {
+  it("[S4-1][S4-3] turning on the self-service filter re-calls useStations with selfOnly=true", async () => {
     const user = userEvent.setup();
     useGeolocationMock.mockReturnValue({
       status: "success",
@@ -244,7 +244,7 @@ describe("Page [S1-1][S2]", () => {
     render(<Page />);
 
     expect(screen.getByText("위치 권한이 필요해요")).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "휘발유" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "휘발유" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("map-view-mock")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "다시 시도" }));

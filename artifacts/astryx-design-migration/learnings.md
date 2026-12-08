@@ -42,3 +42,18 @@ date: 2026-12-08
 **에피소드**: Task 2에서 `app/page.tsx`에 `useColorMode()` 호출을 추가하고 `app/page.test.tsx`엔 mock을 추가했다. `bunx vitest run app/page.test.tsx app/providers.test.tsx`만 돌려서 31/31 통과를 확인하고 "됐다"고 판단했는데, 그 뒤 체크포인트로 `bun run test`(전체)를 돌리자 `app/page.map-error.test.tsx`(같은 `page.tsx`를 별도로 import하는 다른 테스트 파일)가 `useColorMode는 Providers 안에서만 쓸 수 있습니다` 에러로 깨졌다. **Task 단위 검증이라고 영향받은 파일만 골라 돌리면 이런 사각지대를 놓친다 — 새 전역 의존성을 추가한 Task의 체크포인트는 꼭 `bun run test`(전체)까지 가야 한다.**
 
 **증거**: 수정 전 `bun run test` → `app/page.map-error.test.tsx` 1 failed(`useColorMode는 Providers 안에서만 쓸 수 있습니다`). `./providers` mock 추가 후 177/177 통과.
+
+---
+triggers: [FieldSet, FieldLegend, FieldGroup, "No component named", astryx component 에러, shadcn field 매핑, ToggleButton role, ToggleGroup role, getByRole radio, aria-pressed, CheckboxInput role, Switch role]
+status: verified
+scope: this-repo (@astryxdesign/core 0.7.19)
+date: 2026-12-08
+---
+
+## shadcn 컴포넌트 이름이 같아 보여도(Field, Switch, Checkbox) Astryx의 실제 구성/role은 CLI로 직접 렌더해 확인해야 한다
+
+**지시문**: plan.md 작성 시점에 "shadcn의 X → Astryx의 Y"로 이름만 매칭한 매핑표는 실제 실행(`/execute-plan`) 중 `bunx astryx component <Name>`과 jsdom 렌더 결과로 다시 검증한다. 구체적으로: (1) Astryx에는 `FieldSet`/`FieldLegend`/`FieldGroup`이 **존재하지 않는다** — `Field`는 "자체 label이 없는 커스텀 컨트롤을 감싸는 저수준 래퍼"일 뿐이고, `CheckboxInput`/`Switch`는 label·description을 자체 내장하므로 Field로 감쌀 필요가 없다. 그룹 제목(legend 대체)은 `Text type="label"`로 충분하다. (2) Astryx `ToggleButton`(ToggleButtonGroup 안)은 shadcn `ToggleGroupItem`과 달리 `role="radio"`가 아니라 **네이티브 `<button>`(암묵 role="button") + `aria-pressed`** 다 — `getByRole("radio", ...)`가 아니라 `getByRole("button", ...).toHaveAttribute("aria-pressed", ...)`로 테스트해야 한다. (3) `CheckboxInput`은 `role="checkbox"`(암묵, `<input type="checkbox">`), `Switch`는 명시적 `role="switch"`인 `<input type="checkbox" role="switch">` — 둘 다 shadcn과 동등하게 유지됐다. (4) `ToggleButton`은 `children` 없이 `label`만 줘도 그 텍스트가 그대로 화면에 보인다(label이 접근성 이름과 화면 텍스트를 동시에 담당).
+
+**에피소드**: plan.md Task 3 매핑표는 "field, label, input-group → FieldSet, FieldLegend, FieldGroup, Field, FieldLabel, FieldDescription, InputGroup, InputGroupText"로 적어뒀는데, 실제로 `bunx astryx component FieldSet`을 돌리자 `Error: No component named "FieldSet"`이 떴다. `filters.tsx`/`fuel-toggle.tsx` 구현 직전에 jsdom에 실제로 렌더해 `container.innerHTML`을 파일로 떠서(stdout으로는 `screen.debug()`가 `bun run test` 출력에 안 잡혔다 — `writeFileSync`로 직접 떠야 확실) role을 확인한 뒤에야 정확한 테스트/구현을 쓸 수 있었다. 이 role 차이를 몰랐다면 `app/page.test.tsx`의 `getByRole("radio", {name: "경유"})` 두 곳이 왜 깨지는지 모른 채 디버깅했을 것.
+
+**증거**: `bunx astryx component FieldSet` → `Error: No component named "FieldSet"`. jsdom 렌더 결과 덤프에서 `<input type="checkbox" checked>`(CheckboxInput, role 없음=암묵 checkbox), `<input type="checkbox" role="switch">`(Switch), `<button aria-pressed="true" aria-label="휘발유">`(ToggleButton, role 없음=암묵 button) 확인. `app/page.test.tsx` `getByRole("radio", ...)` → `getByRole("button", ...)` 2곳 수정 후 `bun run test` 179/179 통과.

@@ -7,7 +7,7 @@
 | 디자인 시스템 | Astryx(@astryxdesign/core), Neutral 테마 | 사용자 지정. React 19 peer dependency 충족(현재 19.2.3). CLI(`npx @astryxdesign/cli@latest component --list`)로 실제 174개 컴포넌트 목록 확인, 현재 shadcn 19개 컴포넌트 전부에 1:1 대응 가능(아래 매핑표) |
 | 다크/라이트 전환 메커니즘 | `next-themes` 제거, Astryx `<Theme mode>` prop(React state) + localStorage 직접 관리 | Task 1 실행 중 `bunx astryx docs use-a-theme`로 확인: Astryx는 CSS 클래스가 아니라 `<Theme mode="light"\|"dark"\|"system">` React prop으로 전환한다. 조사 중 **실제 앱에는 다크/라이트 전환 버튼이 어디에도 없었다**는 걸 발견(next-themes는 설치만 되고 `useTheme`/`setTheme` 호출은 삭제 대상 데모 파일 하나뿐) — 사용자에게 보고 후 "이번에 실제 전환 버튼을 새로 추가" 결정(S13, spec.md 범위 수정 반영). next-themes와 Astryx 두 메커니즘을 동시에 유지할 이유가 없어 next-themes는 제거하고 Astryx의 mode state로 단일화한다 |
 | shadcn 제거 시점 | 모든 화면 교체가 끝난 뒤 마지막 Task에서 한 번에 제거 | 중간에 제거하면 아직 안 옮긴 화면이 깨진다. 끝까지 공존시키다 마지막에 정리 |
-| ToggleGroup → ToggleButtonGroup의 ARIA role | 소스 추정 대신 렌더된 DOM으로 직접 확인 | `artifacts/cheap-gas-finder/learnings.md`에 이미 기록된 함정: shadcn ToggleGroup도 button 태그지만 role="radio"였다. Astryx ToggleButtonGroup도 같은 함정이 있을 수 있어, 테스트 작성 전 `screen.debug()`로 실제 role 확인 후 테스트를 쓴다 |
+| ToggleGroup → ToggleButtonGroup의 ARIA role | 소스 추정 대신 렌더된 DOM으로 직접 확인 | `artifacts/cheap-gas-finder/learnings.md`에 이미 기록된 함정: shadcn ToggleGroup도 button 태그지만 role="radio"였다. Astryx ToggleButtonGroup도 같은 함정이 있을 수 있어, 테스트 작성 전 `screen.debug()`로 실제 role 확인 후 테스트를 쓴다 → **Task 3에서 확인한 실제 결과**: Astryx `ToggleButton`은 `role="radio"`가 아니라 네이티브 `<button>`(암묵적 role="button") + `aria-pressed`. 테스트는 `getByRole("radio", ...)`가 아니라 `getByRole("button", {name}).toHaveAttribute("aria-pressed", ...)`로 작성. 같은 이유로 `CheckboxInput`은 `role="checkbox"`(암묵적, `<input type="checkbox">`), `Switch`는 명시적 `role="switch"`(`<input type="checkbox" role="switch">`) — 둘 다 기존 shadcn과 동등한 role 유지 확인됨 |
 
 ## 인프라 리소스
 
@@ -37,7 +37,7 @@ CLI로 확인한 실제 import 경로:
 | card | Card | `@astryxdesign/core/Card` |
 | checkbox | CheckboxInput | `@astryxdesign/core/CheckboxInput` |
 | switch | Switch | `@astryxdesign/core/Switch` |
-| field, label, input-group | FieldSet, FieldLegend, FieldGroup, Field, FieldLabel, FieldDescription, InputGroup, InputGroupText (filters.tsx가 실제로 쓰는 하위 컴포넌트 전부. CLI 문서로 각 역할 재확인) | `@astryxdesign/core/Field`, `@astryxdesign/core/InputGroup` |
+| field, label, input-group | FieldSet/FieldLegend/FieldGroup는 Astryx에 존재하지 않음(Task 3에서 확인). CheckboxInput/Switch가 label·description을 자체 내장하므로 Field 래퍼 자체가 불필요 — 그룹 제목은 `Text type="label"`로 대체 | `@astryxdesign/core/Text` |
 | dropdown-menu | DropdownMenu(+Item/Group/RadioGroup/RadioItem) | `@astryxdesign/core/DropdownMenu` |
 | sheet | Drawer(+DrawerHeader) | `@astryxdesign/core/Drawer` |
 | toggle, toggle-group | ToggleButton, ToggleButtonGroup | `@astryxdesign/core/ToggleButtonGroup` |
@@ -101,17 +101,18 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 3: 유종·브랜드·셀프주유소 필터 (S4)
+### Task 3: 유종·브랜드·셀프주유소 필터 (S4) — ✅ 완료
 
 - **담당 판정 기준**: S4-1, S4-2, S4-3, S4-4, INV-2(체크박스·스위치·토글의 role이 교체 전과 동등한 유형으로 유지됨 — 실제 증거가 여기서 나온다)
 - **크기**: M (4파일: filters.tsx/.test.tsx, fuel-toggle.tsx/.test.tsx)
 - **의존성**: Task 1
 - **참조**: `artifacts/cheap-gas-finder/learnings.md`의 "shadcn ToggleGroup(type=\"single\")의 item은 role=\"radio\"다" 항목 — Astryx ToggleButtonGroup도 렌더된 DOM으로 role 확인 후 테스트 작성
 - **구현 대상**:
-  - `components/gas/filters.tsx`: Checkbox→CheckboxInput, Field 관련→Astryx Field, Switch→Switch
+  - `components/gas/filters.tsx`: Checkbox→CheckboxInput, Switch→Switch, FieldSet/FieldLegend(존재하지 않음)→`Text type="label"` (위 아키텍처 결정 표 참고)
   - `components/gas/fuel-toggle.tsx`: ToggleGroup→ToggleButtonGroup
-  - 두 `.test.tsx`: role 변경에 맞춰 selector 수정(동작 자체는 동일하게 유지)
-- **검증**: `bun run test -- filters fuel-toggle` 기존 테스트 전부 통과(이름의 `[S4-*]` 그대로 유지), `bun run typecheck`
+  - `fuel-toggle.test.tsx` 신규 생성(기존에 없었음, INV-2 role 증거), `filters.test.tsx`는 selector 변경 없이 전부 그대로 통과(CheckboxInput/Switch가 label 연결을 그대로 유지)
+  - `app/page.test.tsx`: `getByRole("radio", ...)` → `getByRole("button", ...)` 2곳 수정(필터는 모킹되지 않고 실제 렌더되므로 role 변경의 영향을 받음 — Task 2의 교훈대로 전체 테스트로 발견)
+- **검증**: `bun run test -- filters fuel-toggle` 통과(이름의 `[S4-*]` 그대로 유지), `bun run test` 전체 179/179 통과, `bun run typecheck`, `bun run build` 성공
 
 ---
 
