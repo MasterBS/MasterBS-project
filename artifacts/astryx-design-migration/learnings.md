@@ -27,3 +27,18 @@ date: 2026-12-07
 **에피소드**: Task 1 아키텍처 결정 당시엔 "Astryx의 `data-astryx-theme` 속성을 next-themes의 `dark` 클래스에 연동"으로 추측했으나(공식 문서에 토글 메커니즘이 안 보였음), 실제 설치 후 `bunx astryx docs use-a-theme`를 돌려보니 React prop 방식임을 확인하고 아키텍처 결정을 바로 수정했다.
 
 **증거**: `bunx astryx docs use-a-theme` 출력의 "Switch among added themes" / "Dark mode" 섹션.
+
+---
+triggers: ["useColorMode는 Providers 안에서만 쓸 수 있습니다", "app/page.tsx에 새 Context 추가", 공유 컴포넌트에 새 hook 추가, 같은 컴포넌트를 import하는 다른 테스트 파일, page.map-error.test.tsx]
+status: verified
+scope: this-repo (app/page.tsx를 여러 테스트 파일이 각자 다르게 mock하는 구조)
+date: 2026-12-08
+---
+
+## 공유 컴포넌트에 새 Context/hook을 추가하면, 그 컴포넌트를 렌더하는 테스트 파일을 전부 찾아서 고쳐야 한다
+
+**지시문**: `app/page.tsx`처럼 여러 `.test.tsx` 파일이 각자 독립적으로 `await import("./page")`하고 자기 나름의 `vi.mock(...)` 세트를 갖춘 구조에서, 그 컴포넌트에 새 hook 의존성(`useColorMode` 등)을 추가하면 **그 hook을 쓰는 코드를 처음 테스트한 파일만 고치고 끝내지 않는다.** `grep -rl 'import("./page")' --include="*.test.tsx" .`로 같은 컴포넌트를 import하는 모든 테스트 파일을 찾아 똑같이 mock을 추가해야 한다 — 안 그러면 그 파일들은 `bun run test`(전체 실행)에서만 깨지고, 방금 건드린 파일만 개별 실행하면 통과해서 "다 됐다"고 착각하기 쉽다.
+
+**에피소드**: Task 2에서 `app/page.tsx`에 `useColorMode()` 호출을 추가하고 `app/page.test.tsx`엔 mock을 추가했다. `bunx vitest run app/page.test.tsx app/providers.test.tsx`만 돌려서 31/31 통과를 확인하고 "됐다"고 판단했는데, 그 뒤 체크포인트로 `bun run test`(전체)를 돌리자 `app/page.map-error.test.tsx`(같은 `page.tsx`를 별도로 import하는 다른 테스트 파일)가 `useColorMode는 Providers 안에서만 쓸 수 있습니다` 에러로 깨졌다. **Task 단위 검증이라고 영향받은 파일만 골라 돌리면 이런 사각지대를 놓친다 — 새 전역 의존성을 추가한 Task의 체크포인트는 꼭 `bun run test`(전체)까지 가야 한다.**
+
+**증거**: 수정 전 `bun run test` → `app/page.map-error.test.tsx` 1 failed(`useColorMode는 Providers 안에서만 쓸 수 있습니다`). `./providers` mock 추가 후 177/177 통과.

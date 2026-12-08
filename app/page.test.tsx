@@ -11,7 +11,11 @@ const useSessionMock = vi.fn();
 const signInMock = vi.fn();
 const useMapProviderMock = vi.fn();
 const useAccountFiltersMock = vi.fn();
+const useColorModeMock = vi.fn();
 
+vi.mock("./providers", () => ({
+  useColorMode: () => useColorModeMock(),
+}));
 vi.mock("@/hooks/use-geolocation", () => ({
   useGeolocation: () => useGeolocationMock(),
 }));
@@ -56,6 +60,8 @@ describe("Page [S1-1][S2]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     // 이 describe의 기존 테스트는 전부 "로그인 + 계정에 지도 provider가 이미 정해진 상태에서
     // 검색 화면이 보인다"는 전제라 기본값을 authenticated + naver로 둔다. 로그인/provider
     // 분기 자체는 아래 별도 describe에서 검증.
@@ -89,6 +95,41 @@ describe("Page [S1-1][S2]", () => {
     render(<Page />);
 
     expect(screen.getByText("근처 주유소를 찾는 중…")).toBeInTheDocument();
+  });
+
+  it("[astryx-design-migration S13-1][S13-1] always shows a dark/light toggle button in the header", () => {
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: /다크|라이트/ })).toBeInTheDocument();
+  });
+
+  it("[astryx-design-migration S13-2][S13-2] clicking the toggle button calls toggleMode, and its label reflects the current mode", async () => {
+    const user = userEvent.setup();
+    const toggleMode = vi.fn();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode });
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "다크 모드로 전환" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "다크 모드로 전환" }));
+
+    expect(toggleMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("[astryx-design-migration S13-2][S13-2] shows the light-mode label when mode is dark", () => {
+    useColorModeMock.mockReturnValue({ mode: "dark", toggleMode: vi.fn() });
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "라이트 모드로 전환" })).toBeInTheDocument();
   });
 
   it("[S2] passes the newly selected fuel to useStations when the fuel toggle changes", async () => {
@@ -351,6 +392,8 @@ describe("Page login gate [sso-login S10][S10][sso-login S3][S3]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     window.localStorage.clear();
   });
 
@@ -403,6 +446,8 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     useSessionMock.mockReturnValue({ status: "authenticated", data: { userKey: "kakao:1" } });
     useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
     useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
@@ -499,6 +544,8 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     useSessionMock.mockReturnValue({ status: "authenticated", data: { userKey: "kakao:1" } });
     useMapProviderMock.mockReturnValue({ status: "loaded", provider: "naver", setProvider: vi.fn() });
     useAccountFiltersMock.mockReturnValue({
@@ -511,6 +558,15 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
     useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
     window.localStorage.clear();
+  });
+
+  it("[astryx-design-migration S13-1][S13-1] the dark/light toggle button is also visible in the favorites view", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "즐겨찾기 목록" }));
+
+    expect(screen.getByRole("button", { name: /다크|라이트/ })).toBeInTheDocument();
   });
 
   it("[sso-login S9-1][S9-1] clicking the header heart icon switches from the search screen to the favorites view", async () => {

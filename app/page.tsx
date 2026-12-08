@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { HeartIcon, Loader2Icon } from "lucide-react";
+import { HeartIcon, Loader2Icon, MoonIcon, SunIcon } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+import { useColorMode } from "./providers";
 import { useAccountFilters } from "@/hooks/use-account-filters";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { useMapProvider } from "@/hooks/use-map-provider";
@@ -71,6 +74,8 @@ function StationSearch({
     geolocation.status === "loading" ||
     (geolocation.status === "success" && stations.status !== "success" && stations.status !== "error");
 
+  const { mode, toggleMode } = useColorMode();
+
   return (
     <main className="mx-auto max-w-6xl p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -78,6 +83,12 @@ function StationSearch({
           {view === "favorites" ? "즐겨찾기 목록" : "내 주변 저가 주유소 TOP5"}
         </h1>
         <div className="flex items-center gap-2">
+          <IconButton
+            label={mode === "light" ? "다크 모드로 전환" : "라이트 모드로 전환"}
+            icon={<Icon icon={mode === "light" ? MoonIcon : SunIcon} />}
+            variant="ghost"
+            onClick={toggleMode}
+          />
           {view === "favorites" ? (
             <Button type="button" variant="outline" size="sm" onClick={() => setView("search")}>
               검색으로 돌아가기
