@@ -276,6 +276,11 @@ plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8�
   - Astryx `EmptyState.title`이 기본 `headingLevel=3`인데, 이 컴포넌트로 바꾸기 전엔 `<p>`/`<span>`이라 헤딩이 아니었던 자리라 `<h1>`(`app/page.tsx`) 바로 아래 `<h3>`가 생겨 레벨을 건너뛰는 새 문제가 생겼음을 발견 → `status-message.tsx`(4곳)·`map-view.tsx`(1곳)에 `headingLevel={2}` 지정, `AccountErrorMessage`는 호출 맥락(즐겨찾기 화면 안=h2, 계정 조회 실패로 화면 전체가 그것뿐=h1)이 달라 `headingLevel` prop을 열어 `app/page.tsx`가 `headingLevel={1}`로 넘기게 수정(위 학습 참고). 수정 후 `bun run test` 181/181, `bun run build` 성공.
   - **미해결로 남긴 항목(이번 마이그레이션 범위 밖, 사용자에게 보고)**: `app/layout.tsx`의 `viewport.themeColor`가 `"#262626"` 고정값이다. S13 이전엔 앱이 항상 라이트 모드였어서 문제가 안 됐지만, 이제 실제로 라이트/다크를 토글할 수 있게 되면서 라이트 모드로 전환해도 브라우저 크롬(상단 바 등) 색이 다크 그레이로 안 바뀐다. Astryx의 모드 전환이 `prefers-color-scheme` 미디어쿼리가 아니라 수동 토글 상태(React state)라서, Next.js의 정적 `themeColor` 배열(media 기반)로는 못 고치고 토글 시점에 JS로 `<meta name="theme-color">`를 직접 갱신해야 한다 — 이번 Task들의 승인된 범위를 벗어나는 별도 작업이라 고치지 않고 보고만 한다.
 
+### Step 4: code-review (전체 feature-branch diff, `/code-review medium main`)
+
+- **발견 1 — 수정함**: `filters.tsx`(Task 3)가 CLAUDE.md의 "No `<div>`" 규칙을 어기고 raw `<div className="flex ...">` 2개를 쓰고 있었다(후속 Task들은 전부 `HStack`/`VStack` 사용). `HStack`/`VStack`으로 교체 후 `bun run test` 181/181·`bun run build` 성공으로 확인.
+- **발견 2 — 미해결로 남긴 항목(사용자에게 보고)**: `app/providers.tsx`(Task 1)가 색 모드를 항상 `useState("light")`로 시작한 뒤 `useEffect`로 localStorage를 읽어 갱신한다 — S13-3("새로고침해도 유지")은 테스트로 증명되지만, 저장된 모드가 적용되기 전까지 라이트 화면이 잠깐 보이는 깜빡임(FOUC)이 있다. 제대로 고치려면 하이드레이션 전에 `<html>`에 속성을 세팅하는 블로킹 스크립트 + Astryx 테마 CSS 변수 스코프에 맞춘 임시 CSS가 필요한데, 13개 Task 어디에도 승인된 범위가 아니고 서툴게 건드리면 hydration mismatch를 새로 만들 위험이 있어 고치지 않고 보고만 한다.
+
 ## 미결정 항목
 
 - 없음 (다크/라이트 전환 API는 `bunx astryx docs use-a-theme`로 확인 완료 — 위 아키텍처 결정 참고. 실제 전환 버튼 부재 발견에 따른 범위 변경은 사용자 승인 받아 spec.md/plan.md에 반영 완료)

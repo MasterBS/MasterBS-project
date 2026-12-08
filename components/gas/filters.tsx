@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Text } from "@astryxdesign/core/Text";
 import { BRAND_KEYS, BRAND_LABEL_MAP } from "@/config/opinet";
@@ -23,11 +24,11 @@ export function Filters({ brands, onBrandsChange, selfOnly, onSelfOnlyChange }: 
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <VStack gap={3}>
       <Text type="label" weight="semibold">
         필터
       </Text>
-      <div className="flex flex-wrap gap-3">
+      <HStack gap={3} wrap="wrap">
         {BRAND_KEYS.map((brand) => (
           <CheckboxInput
             key={brand}
@@ -36,7 +37,7 @@ export function Filters({ brands, onBrandsChange, selfOnly, onSelfOnlyChange }: 
             onChange={(checked) => toggleBrand(brand, checked)}
           />
         ))}
-      </div>
+      </HStack>
       <Switch
         label="셀프주유소만 보기"
         value={selfOnly}
@@ -45,6 +46,6 @@ export function Filters({ brands, onBrandsChange, selfOnly, onSelfOnlyChange }: 
       <Text type="supporting" color="secondary">
         이름 기준 추정치이며 정확하지 않을 수 있어요
       </Text>
-    </div>
+    </VStack>
   );
 }

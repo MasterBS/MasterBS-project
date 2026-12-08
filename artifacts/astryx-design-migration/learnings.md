@@ -117,3 +117,18 @@ date: 2026-12-08
 **에피소드**: `web-design-guidelines` 스킬로 최종 점검하면서, 마이그레이션 전엔 `<p>`/`<span>`이던 상태 메시지(`status-message.tsx`, `map-view.tsx`)를 Astryx `EmptyState`로 바꾸면서 의도치 않게 `<h1>`(page.tsx) 바로 아래 `<h3>`가 생겨 레벨을 건너뛰는 문제가 새로 생겼다는 걸 발견했다. 마이그레이션 전엔 이 컴포넌트들이 헤딩이 아니었으니 이 문제 자체가 없었다 — "컴포넌트를 더 적합한 것으로 바꿨다"가 "구조적으로 더 나빠진 부분이 생겼다"를 가릴 수 있다는 걸 보여준다. `AccountErrorMessage`는 즐겨찾기 목록 화면(h1 아래, h2가 맞음)과 계정 조회 실패로 화면 전체가 그것만 보여줄 때(헤딩이 전혀 없음, h1이 맞음) 두 군데서 다른 레벨이 맞아서, 컴포넌트 내부 하드코딩 대신 `headingLevel` prop을 열어 호출자가 넘기게 했다.
 
 **증거**: jsdom 렌더 덤프에서 `EmptyState`는 `<h3 class="astryx-empty-state-title...">`, `Banner`는 title 자리에 헤딩 태그 없음. `grep -n "Heading\\b\|<h[1-6]" app components`로 전체 앱에 `<h1>`(page.tsx)과 `<h2>`(settings-sheet.tsx)만 있고 그 사이 레벨이 없음을 확인. `status-message.tsx`의 4개 EmptyState와 `map-view.tsx`의 1개에 `headingLevel={2}`(또는 `AccountErrorMessage`처럼 prop으로 열어 `app/page.tsx`에서 `headingLevel={1}`) 추가 후 `bun run test` 181/181, `bun run build` 성공.
+
+---
+triggers: [code-review 발견, 라이트 모드 깜빡임, 다크모드 flash, hydration mismatch, FOUC, useState light 하드코딩, viewport themeColor]
+status: verified
+scope: this-repo (astryx-design-migration 최종 code-review 패스)
+date: 2026-12-08
+---
+
+## execute-plan Step 4(전체 feature-branch diff code-review)는 커밋 하나짜리 diff가 아니라 base 브랜치 대비 diff로 돌려야 한다 + SSR 환경에서 "새로고침해도 모드 유지"와 "깜빡임 없이 유지"는 다른 기준이다
+
+**지시문**: `/code-review` 스킬을 인자 없이 호출하면 **마지막 커밋 하나의 diff**만 본다(`git diff HEAD~1...HEAD`) — Task별로 매번 작은 diff만 커밋해온 이번처럼 여러 Task에 걸친 feature 전체를 훑으려면 `code-review <level> <base-branch>`로 base 브랜치(여기선 `main`)를 명시해야 한다. 그렇게 하면 Task 1~13 전체를 가로지르는 이슈(가장 초기에 만들어진 `app/providers.tsx`의 패턴 등)까지 잡힌다. 또한 SSR 클라이언트 컴포넌트에서 `useState("light")`로 시작하고 `useEffect`에서 localStorage를 읽어 갱신하는 패턴은 "새로고침해도 저장된 모드가 결국 적용된다"(S13-3이 요구하는 것, 테스트로 증명됨)는 보장하지만 "깜빡임 없이 바로 그 모드로 뜬다"는 보장하지 않는다 — 전자만 spec.md 판정 기준이라 테스트는 통과하지만, 후자(FOUC 방지)는 블로킹 `<script>` + hydration-안전한 설계가 따로 필요한, 범위가 다른 작업이다.
+
+**에피소드**: Task 13 완료 후 `/code-review medium main`으로 전체 feature-branch diff를 돌리자 두 가지를 잡았다: (1) `filters.tsx`(Task 3)가 CLAUDE.md의 "No `<div>`" 규칙을 어기고 raw `<div className="flex ...">` 2개를 쓰고 있었다 — 나중 Task(station-list.tsx 등)는 전부 `HStack`/`VStack`을 썼는데 이 파일만 예외였다. `HStack`/`VStack`으로 교체해서 해결. (2) `app/providers.tsx`(Task 1, 이번 code-review에서 처음 지적됨)가 항상 `"light"`로 시작한 뒤 `useEffect`로 localStorage를 읽어 갱신하는 구조라, 다크 모드를 저장해둔 사용자가 새로고침하면 라이트 화면이 잠깐 보이고 다크로 바뀌는 깜빡임이 있다. 제대로 고치려면 `<html>`에 하이드레이션 전에 속성을 세팅하는 블로킹 스크립트 + Astryx 테마 CSS 변수 스코프를 맞춘 임시 CSS가 필요한데, 이건 승인된 13개 Task 어디에도 없던 범위라(그리고 잘못 건드리면 hydration mismatch 에러를 새로 만들 위험이 있어) 고치지 않고 `themeColor` 미해결 항목과 같은 자리에 사용자에게 보고만 했다.
+
+**증거**: `/code-review medium main` 결과 2건. `filters.tsx`는 수정 후 `bun run test` 181/181·`bun run build` 성공으로 확인. `providers.tsx`의 FOUC는 코드만 확인(실제 시각적 확인은 로그인 게이트 때문에 이 세션에서 불가능 — 위 S10 학습과 같은 제약), plan.md 최종 체크포인트에 미해결 항목으로 기록.
