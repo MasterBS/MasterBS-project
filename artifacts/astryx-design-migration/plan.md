@@ -228,14 +228,14 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 
 ---
 
-### Task 12: 검색/즐겨찾기 화면 전환 헤더 버튼 (S12)
+### Task 12: 검색/즐겨찾기 화면 전환 헤더 버튼 (S12) — ✅ 완료
 
 - **담당 판정 기준**: S12-1, S12-2
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `app/page.tsx`(헤더의 하트 아이콘 버튼, "검색으로 돌아가기" 버튼→Button), `.test.tsx`
-- **검증**: `bun run test -- page`, `bun run typecheck`
+- **구현 대상**: `app/page.tsx`(하트 아이콘 버튼→`IconButton`, "검색으로 돌아가기" 버튼→Astryx `Button` — `@/components/ui/button` import 완전히 제거됨), `.test.tsx`(selector 변경 없음, `[S12-1]`/`[S12-2]` 인용 태그만 추가)
+- **검증**: `bun run test -- page.test` 통과, `bun run test` 전체 180/180, `bun run typecheck`, `bun run build` 성공, `scripts/spec-coverage.sh astryx-design-migration --tests` → "커버리지 OK" (Task 8~12 체크포인트 완료, INV-1/INV-2는 최종 체크포인트에서 확인)
 
 ---
 

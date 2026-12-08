@@ -569,7 +569,7 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     expect(screen.getByRole("button", { name: /다크|라이트/ })).toBeInTheDocument();
   });
 
-  it("[sso-login S9-1][S9-1] clicking the header heart icon switches from the search screen to the favorites view", async () => {
+  it("[sso-login S9-1][S9-1][S12-1] clicking the header heart icon switches from the search screen to the favorites view", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
@@ -591,7 +591,7 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     expect(screen.getByTestId("favorites-list-mock")).toBeInTheDocument();
   });
 
-  it("returns to the search screen when 검색으로 돌아가기 is clicked", async () => {
+  it("[S12-2] returns to the search screen when 검색으로 돌아가기 is clicked", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
