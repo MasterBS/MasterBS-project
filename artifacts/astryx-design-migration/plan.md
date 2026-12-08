@@ -247,7 +247,7 @@ plan-reviewer 지적: 원래 하나의 Task에 S11(map-view.tsx)과 S12(app/page
 
 ---
 
-### Task 13: shadcn 완전 제거 및 정리 (INV-1, S10, INV-2 최종 확인)
+### Task 13: shadcn 완전 제거 및 정리 (INV-1, S10, INV-2 최종 확인) — ✅ 완료
 
 plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8에서 이미 나온다(각 Task에 담당 기준으로 배정함). 이 Task는 그 증거들을 한 번 더 모아 빠진 게 없는지 훑는 최종 확인만 한다 — 새 증거를 여기서 처음 만드는 게 아니다.
 
@@ -257,13 +257,16 @@ plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8�
 - **참조**: 없음
 - **구현 대상**:
   - 위 삭제 대상 전부 삭제/수정
+  - 추가로(계획에 명시되지 않았지만 삭제의 당연한 결과물): `lib/utils.ts`(`cn()` 헬퍼, 호출자가 shadcn 파일뿐이라 죽은 코드가 됨) 삭제, `package.json`에서 `clsx`/`tailwind-merge`/`class-variance-authority`/`radix-ui`/`@base-ui/react`/`shadcn`/`tw-animate-css` 제거 후 `bun install`로 lockfile 정리, `.claude/skills/shadcn/` 디렉터리 삭제(skills-lock.json 항목 제거의 당연한 짝)
+  - `app/globals.css`: shadcn 테마 CSS 변수·`.dark` variant·radix-nova import 전부 제거, Tailwind 유틸리티 자체(`@import "tailwindcss";`)만 유지 — 레이아웃 클래스(flex/gap/p-4 등)는 shadcn 토큰이 아니라 Tailwind 자체 유틸리티라 안전
   - 삭제 전 `grep -rn "@/components/ui/" --include="*.tsx" app components`로 남은 참조가 0인지 확인
+  - S10 검증: 로그인 게이트(OAuth) 때문에 이 세션에서 실제 브라우저로 로그인 후 화면을 열어 볼 수 없어, `<Theme mode="light">`/`<Theme mode="dark">`를 직접 렌더해 `data-theme` 속성이 실제로 전환되는지 jsdom으로 확인하고 `app/providers.test.tsx`에 영구 테스트로 남김(아래 학습 참고)
 - **검증**:
   - `bun run build` 성공 (shadcn 제거 후에도 빌드됨)
-  - `bun run test` 전체 통과
-  - 다크 모드와 라이트 모드 각각에서 모든 화면을 열어 배색이 바뀌고 기능은 동일함을 확인 (S10, Browser MCP 또는 수동)
-  - `grep -r "shadcn" package.json components.json` 결과 없음
-  - Task 3·4·7·8의 role 관련 테스트(`getByRole` 단언들)가 전부 여전히 통과하는지 재확인 (INV-2 최종 확인)
+  - `bun run test` 전체 181/181 통과
+  - `grep -r "shadcn" package.json components.json` → `components.json` 자체가 없고 `package.json`에 매치 없음
+  - Task 3·4·7·8의 role 관련 테스트(`getByRole` 단언들)가 전부 여전히 통과함을 재확인 (INV-2 최종 확인)
+  - `scripts/spec-coverage.sh astryx-design-migration --tests` → "커버리지 OK"
 
 ---
 

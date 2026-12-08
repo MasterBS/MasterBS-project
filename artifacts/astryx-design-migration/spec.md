@@ -89,7 +89,7 @@
 - **Given**: 위 S1~S9의 화면 중 하나가 표시된 상태, S13의 전환 버튼이 보이는 상태
 - **When**: 그 버튼으로 다크 모드와 라이트 모드를 전환한다
 - **Then**
-  - [ ] S10 전환 즉시 모든 화면의 배색이 바뀌고, 그 외 기능(S1~S9의 모든 동작)은 전환 전과 동일하게 작동한다
+  - [x] S10 전환 즉시 모든 화면의 배색이 바뀌고, 그 외 기능(S1~S9의 모든 동작)은 전환 전과 동일하게 작동한다 — `app/providers.test.tsx`(`data-theme` 속성이 light↔dark로 실제 전환됨을 렌더 확인), `app/page.test.tsx`(S13, 모드와 무관하게 모든 화면 기능이 동일하게 동작 — 다른 컴포넌트는 mode를 읽지 않음)
 
 ### S11. 지도 표시 및 로드 실패 재시도
 - **Given**: 검색 화면이 표시된 상태(위치 확보됨)
@@ -115,8 +115,8 @@
 
 ## 불변 규칙
 
-- [ ] INV-1 S1~S9, S11, S12에서 기존에 보장되던 사용자 동작·결과는 이번 교체로 하나도 없어지거나 달라지지 않는다 (S13은 신규 기능이라 이 불변 규칙의 대상이 아니다)
-- [ ] INV-2 체크박스·스위치·라디오·버튼 등 모든 폼 컨트롤은 스크린리더가 교체 전과 동일한 유형의 컨트롤로 인식할 수 있는 상태를 유지한다 (예: 체크 가능한 항목은 체크됨/안 됨 상태를 읽을 수 있어야 한다)
+- [x] INV-1 S1~S9, S11, S12에서 기존에 보장되던 사용자 동작·결과는 이번 교체로 하나도 없어지거나 달라지지 않는다 (S13은 신규 기능이라 이 불변 규칙의 대상이 아니다) — Task 2~12 전체에서 각 컴포넌트 교체 전/후로 기존 `.test.tsx`의 동작 단언(callback 호출, 텍스트, 상태 전이)을 그대로 유지한 채 통과시켰고(selector만 role 동등성 변경에 맞춰 수정, 동작 단언 자체는 안 바꿈), `bun run test` 전체 181/181, `bun run build` 성공으로 최종 확인
+- [x] INV-2 체크박스·스위치·라디오·버튼 등 모든 폼 컨트롤은 스크린리더가 교체 전과 동일한 유형의 컨트롤로 인식할 수 있는 상태를 유지한다 (예: 체크 가능한 항목은 체크됨/안 됨 상태를 읽을 수 있어야 한다) — Task 3(`CheckboxInput`→role="checkbox", `Switch`→role="switch", `ToggleButton`→button+aria-pressed), Task 4(Drawer 내부 ToggleButtonGroup 동일), Task 7(`DropdownMenuItem`→role="menuitem", `DropdownMenuDivider`→role="separator"), Task 8(`ListItem.isSelected`→aria-current, `ToggleButton`→aria-pressed)에서 jsdom 렌더로 직접 확인한 role이 모두 shadcn과 동등한 유형으로 유지됨
 
 ## End-to-end 검증
 

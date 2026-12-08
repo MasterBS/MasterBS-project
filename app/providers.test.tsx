@@ -52,4 +52,20 @@ describe("Providers / useColorMode [S13-3]", () => {
 
     expect(screen.getByText("mode: dark")).toBeInTheDocument();
   });
+
+  it("[S10] toggling mode actually switches the Astryx theme's data-theme attribute (color scheme), not just internal state", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <Providers>
+        <Consumer />
+      </Providers>,
+    );
+
+    const themedRoot = container.querySelector("[data-theme]");
+    expect(themedRoot).toHaveAttribute("data-theme", "light");
+
+    await user.click(screen.getByRole("button"));
+
+    expect(themedRoot).toHaveAttribute("data-theme", "dark");
+  });
 });

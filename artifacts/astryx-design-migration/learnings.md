@@ -87,3 +87,18 @@ date: 2026-12-08
 **에피소드**: Task 8에서 처음엔 station-list.tsx를 Card→Card로 그대로 1:1 치환하려다가, Astryx `Card` 컴포넌트 문서 자체가 "목록엔 Card 대신 List" 식으로 말리는 걸 보고 CLAUDE.md의 같은 규칙을 다시 확인한 뒤 List/ListItem으로 바꿨다. `ListItem.onClick`이 전체 행을 감싸는 줄 알고 중첩 버튼 충돌을 걱정했는데, jsdom에 직접 렌더해서 `container.innerHTML`을 떠보니 label/description만 버튼으로 감싸는 구조라 걱정이 기우였음을 확인했다. `favorite-button.tsx`를 `ToggleButton`으로 바꾼 뒤 "disables the button while a toggle request is in flight" 테스트가 `toBeDisabled()`에서 깨져서, Button류 전체가 `aria-disabled` 패턴을 쓴다는 걸 알았다.
 
 **증거**: jsdom 렌더 덤프에서 `<li><span>1</span><button aria-current="true">1위주유소SK에너지 · 850m</button><span><div><button aria-label="즐겨찾기">...</button><button>길찾기</button></div></span></li>` 구조 확인(startContent/endContent가 버튼 밖에 있음). `station-list.test.tsx`의 `closest('[aria-pressed]')`→`closest('[aria-current]')` + `toBeNull()` 수정, `favorite-button.test.tsx`의 `toBeDisabled()`→`toHaveAttribute("aria-disabled", "true")` 수정 후 `bun run test` 전체 180/180 통과.
+
+---
+triggers: [shadcn 완전 제거, components.json 삭제, lib/utils.ts, cn 헬퍼 미사용, S10 다크모드 검증, data-theme 속성, 로그인 게이트 때문에 브라우저로 못 확인, OAuth 필요]
+status: verified
+scope: this-repo (astryx-design-migration 최종 Task)
+date: 2026-12-08
+---
+
+## shadcn 삭제 시 `lib/utils.ts`(cn 헬퍼)도 같이 죽은 코드가 된다 + S10(다크모드 전환) 검증은 실제 브라우저 없이도 `data-theme` 속성으로 정직하게 증명할 수 있다
+
+**지시문**: (1) plan.md의 Task 13 삭제 목록(`components/ui/*`, `component-example.tsx`, `components.json` 등)에는 명시돼 있지 않았지만, `grep -rln 'from "@/lib/utils"'`로 확인하면 `cn()`(clsx+tailwind-merge 조합)을 쓰는 곳이 shadcn 파일들뿐이었다 — 삭제 목록에 없어도 "그 삭제가 만들어내는 당연한 죽은 코드"는 같이 치운다(`lib/utils.ts` 삭제, `package.json`의 `clsx`/`tailwind-merge`/`class-variance-authority`/`radix-ui`/`@base-ui/react`/`shadcn`/`tw-animate-css` 제거, `bun install`로 lockfile 정리). `app/globals.css`도 Tailwind 자체(`@import "tailwindcss"`, 레이아웃 유틸리티라서 계속 필요)와 shadcn 전용 부분(테마 CSS 변수, `.dark` 클래스 variant, radix-nova 스타일 import)을 구분해서 후자만 지운다 — 전자까지 지우면 `flex`/`gap`/`p-4` 같은 레이아웃 클래스가 전부 깨진다. (2) S10("전환 즉시 모든 화면의 배색이 바뀐다")을 "실행 증거로만 체크"해야 하는데, 이 세션에는 실제 브라우저가 없고 앱은 OAuth 로그인 게이트 뒤에 있어 Playwright로도 로그인 후 화면까지 못 들어간다 — 이럴 때 "증거 없이 체크" 대신, Astryx `<Theme mode>`를 직접 렌더해서 light/dark 사이에 실제로 `data-theme` 속성과 StyleX 클래스가 달라지는지 jsdom으로 확인하고, 그 확인을 영구 테스트(`providers.test.tsx`)로 남겨서 체크박스의 증거로 삼았다 — "비주얼을 눈으로 못 봤다"는 사실을 숨기지 않고 "DOM 레벨에서 실제로 전환됨을 확인했다"로 정확히 기록한다.
+
+**에피소드**: `grep -rln "@/lib/utils"`가 전부 `components/ui/*`와 데모 파일만 나와서 `lib/utils.ts`를 plan.md에 없었지만 추가로 지웠다. `app/globals.css`를 통째로 비웠다가 `bun run build`가 실패할까 걱정했는데, Tailwind 유틸리티 클래스(mx-auto, flex, gap-* 등)는 전부 shadcn 토큰이 아니라 Tailwind 자체 유틸리티라서(Task 3부터 shadcn 색상 토큰 클래스를 안 쓰도록 계속 피해왔다) `@import "tailwindcss";` 한 줄만 남겨도 문제없이 빌드+테스트 통과했다. S10 검증은 처음엔 `bun run dev` + Playwright로 실제로 보려 했으나 로그인 게이트에 막혀서, `<Theme mode="light">`와 `<Theme mode="dark">`를 각각 렌더해 `container.innerHTML`을 비교하는 방식으로 전환했다.
+
+**증거**: `grep -rln 'from "@/lib/utils"'` → shadcn 파일만. `bun install` 후 "Removed: 7". `app/globals.css`를 `@import "tailwindcss";` 한 줄로 줄인 뒤 `bun run build` 성공 + `bun run test` 181/181. light/dark 렌더 DOM diff에서 `data-theme="light"` vs `data-theme="dark"` 확인, `providers.test.tsx`에 영구 테스트로 추가.
