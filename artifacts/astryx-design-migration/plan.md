@@ -137,14 +137,14 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 5: 로그인 게이트 (S1)
+### Task 5: 로그인 게이트 (S1) — ✅ 완료
 
 - **담당 판정 기준**: S1-1, S1-2
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `components/auth/login-gate.tsx`(Button→Button), `.test.tsx`
-- **검증**: `bun run test -- login-gate`, `bun run typecheck`
+- **구현 대상**: `components/auth/login-gate.tsx`(Button→Button, 안내 문구→Text), `.test.tsx`(테스트는 selector 변경 없이 그대로 통과 — `[S1-1]`/`[S1-2]` 인용 태그만 추가)
+- **검증**: `bun run test -- login-gate` 통과, `bun run test` 전체 179/179, `bun run typecheck`, `bun run build` 성공
 
 ---
 

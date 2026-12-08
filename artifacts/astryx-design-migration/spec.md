@@ -18,8 +18,8 @@
 - **Given**: 로그인하지 않은 상태로 앱에 처음 진입함
 - **When**: 로그인 게이트 화면이 표시된다
 - **Then**
-  - [ ] S1-1 Kakao/Naver/Google 3개 로그인 버튼만 보인다 (Apple 없음)
-  - [ ] S1-2 버튼을 클릭하면 해당 공급자로 로그인이 시작된다
+  - [x] S1-1 Kakao/Naver/Google 3개 로그인 버튼만 보인다 (Apple 없음) — `components/auth/login-gate.test.tsx`
+  - [x] S1-2 버튼을 클릭하면 해당 공급자로 로그인이 시작된다 — `components/auth/login-gate.test.tsx`
 
 ### S2. 최초 로그인 후 지도 공급자 선택
 - **Given**: 처음 로그인에 성공한 상태
