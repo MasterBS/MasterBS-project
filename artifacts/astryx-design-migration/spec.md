@@ -25,8 +25,8 @@
 - **Given**: 처음 로그인에 성공한 상태
 - **When**: 지도 공급자 선택 화면이 표시된다
 - **Then**
-  - [ ] S2-1 카카오맵/네이버지도/티맵 3개 선택지가 보인다
-  - [ ] S2-2 하나를 클릭하면 그 공급자가 선택된 것으로 처리된다
+  - [x] S2-1 카카오맵/네이버지도/티맵 3개 선택지가 보인다 — `components/auth/map-provider-picker.test.tsx`
+  - [x] S2-2 하나를 클릭하면 그 공급자가 선택된 것으로 처리된다 — `components/auth/map-provider-picker.test.tsx`
 
 ### S3. 프로필 메뉴
 - **Given**: 로그인된 상태

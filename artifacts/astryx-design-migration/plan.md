@@ -148,14 +148,14 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 6: 지도 공급자 선택 화면 (S2)
+### Task 6: 지도 공급자 선택 화면 (S2) — ✅ 완료
 
 - **담당 판정 기준**: S2-1, S2-2
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `components/auth/map-provider-picker.tsx`(Button→Button), `.test.tsx`
-- **검증**: `bun run test -- map-provider-picker`, `bun run typecheck`
+- **구현 대상**: `components/auth/map-provider-picker.tsx`(Button→Button, 안내 문구→Text), `.test.tsx`(selector 변경 없음, `[S2-1]`/`[S2-2]` 인용 태그만 추가)
+- **검증**: `bun run test -- map-provider-picker` 통과, `bun run test` 전체 179/179, `bun run typecheck`, `bun run build` 성공
 
 ---
 
