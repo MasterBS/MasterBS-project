@@ -281,6 +281,24 @@ plan-reviewer 지적: INV-2(role 동등성)의 실제 증거는 Task 3·4·7·8�
 - **발견 1 — 수정함**: `filters.tsx`(Task 3)가 CLAUDE.md의 "No `<div>`" 규칙을 어기고 raw `<div className="flex ...">` 2개를 쓰고 있었다(후속 Task들은 전부 `HStack`/`VStack` 사용). `HStack`/`VStack`으로 교체 후 `bun run test` 181/181·`bun run build` 성공으로 확인.
 - **발견 2 — 미해결로 남긴 항목(사용자에게 보고)**: `app/providers.tsx`(Task 1)가 색 모드를 항상 `useState("light")`로 시작한 뒤 `useEffect`로 localStorage를 읽어 갱신한다 — S13-3("새로고침해도 유지")은 테스트로 증명되지만, 저장된 모드가 적용되기 전까지 라이트 화면이 잠깐 보이는 깜빡임(FOUC)이 있다. 제대로 고치려면 하이드레이션 전에 `<html>`에 속성을 세팅하는 블로킹 스크립트 + Astryx 테마 CSS 변수 스코프에 맞춘 임시 CSS가 필요한데, 13개 Task 어디에도 승인된 범위가 아니고 서툴게 건드리면 hydration mismatch를 새로 만들 위험이 있어 고치지 않고 보고만 한다.
 
+## 회고 (Step 6)
+
+**잘 된 것**:
+- "컴포넌트 이름이 같아도 실제 API/role은 CLI와 jsdom 렌더로 직접 확인한다"는 원칙을 Task 3부터 끝까지 한 번도 어기지 않았다 — FieldSet 부재, ToggleButton의 role="button"(not radio), Drawer의 showModal, ListItem의 aria-current, DropdownMenuItem의 role="menuitem", EmptyState의 `<h3>` 전부 추측 대신 직접 렌더해서 확인한 뒤에야 코드/테스트를 썼다.
+- CLAUDE.md의 명시적 규칙("Dense data = rows, not Card")이 애초 계획한 narrow 1:1 swap 방침과 충돌했을 때, 방침을 고집하지 않고 명시적 규칙을 따랐다(station-list.tsx/favorites-list.tsx를 List/ListItem으로). 규칙이 서로 충돌할 때 더 구체적이고 이름까지 짚은 규칙이 이긴다는 원칙이 섰다.
+- Task마다 끝까지 `bun run typecheck` → 영향받은 테스트 → `bun run test` 전체 → (체크포인트에서) `bun run build` + `spec-coverage.sh`까지 빠짐없이 돌렸고, 그 결과 role 변경이 다른 feature의 테스트(`app/page.test.tsx`의 다른 기능 테스트들)를 깨는 걸 매번 즉시 잡았다.
+- 마지막에 `/code-review medium main`으로 전체 feature-branch diff를 한 번 더 훑어서, Task 단위 검증만으로는 안 잡히는 "다른 Task들은 다 지켰는데 이 파일만 예외"류 일관성 문제(filters.tsx의 raw div)를 잡았다.
+
+**안 된 것 / 아쉬운 것**:
+- 이 세션엔 실제 브라우저도 Kakao/Naver/Google OAuth 계정도 없어서, spec.md의 End-to-end 검증 11단계와 S10(다크모드 배색 전환)을 문자 그대로 "로그인해서 눈으로 확인"하지 못했다. jsdom 테스트로 등가 증거를 만들긴 했지만, 실제 브라우저 확인은 결국 사람이나 OAuth 계정이 있는 세션에게 미뤄졌다.
+- `app/providers.tsx`의 다크모드 깜빡임(FOUC)은 Task 1 때부터 있었지만 그때는 발견하지 못했고, 맨 마지막 전체-diff code-review에서야 잡혔다 — Task 1~2 때도 `/code-review`를 Task 단위로라도 돌렸으면 더 일찍 잡았을 수 있다.
+- `components.json`의 `aliases.ui`가 `@/components/ui`를 가리키던 것처럼, shadcn 생태계 특유의 "설정 파일이 코드 밖에서 구조를 암묵적으로 규정"하는 부분들을 Task 13 삭제 목록에 다 담았는지 완전히 자신하긴 어렵다(실제로 `lib/utils.ts`는 plan.md 목록에 없었는데 삭제 중에 발견했다) — 이런 "삭제의 당연한 부산물"은 매번 grep으로 재확인해야 한다는 걸 재확인했다.
+
+**다음에 쓸 인사이트**:
+- 디자인 시스템 마이그레이션에서 "컴포넌트 이름 매칭표"는 초안일 뿐이다. 실제 실행 중 CLI(`bunx astryx component <X>`)와 jsdom 렌더로 매번 재검증하는 비용을 plan.md 작성 시점에 Task 크기 추정에 미리 반영해두면 좋다.
+- jsdom에서 `screen.debug()`가 `bun run test`의 표준출력으로 안 잡히는 환경이면(이 세션처럼), `writeFileSync`로 `container.innerHTML`을 파일에 직접 떠서 확인하는 패턴이 안정적이다 — 매번 새로 알아내지 말고 이 패턴을 재사용한다.
+- 로그인 게이트가 있는 앱에서 "실제 브라우저 E2E"가 필요한 판정 기준은 계획 단계에서부터 "이 세션에서 할 수 없다면 무엇으로 대체 증거를 만들지"를 미리 정해두면, 실행 중에 즉흥적으로 대안(이번엔 Theme의 data-theme 속성 직접 렌더 비교)을 찾는 시간을 아낄 수 있다.
+
 ## 미결정 항목
 
 - 없음 (다크/라이트 전환 API는 `bunx astryx docs use-a-theme`로 확인 완료 — 위 아키텍처 결정 참고. 실제 전환 버튼 부재 발견에 따른 범위 변경은 사용자 승인 받아 spec.md/plan.md에 반영 완료)
