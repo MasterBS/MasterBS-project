@@ -204,14 +204,14 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 10: 조회 상태 안내 (S9)
+### Task 10: 조회 상태 안내 (S9) — ✅ 완료
 
 - **담당 판정 기준**: S9-1, S9-2, S9-3, S9-4
 - **크기**: S (2파일)
 - **의존성**: Task 1
 - **참조**: 없음
-- **구현 대상**: `components/gas/status-message.tsx`(Button→Button), `.test.tsx`
-- **검증**: `bun run test -- status-message`, `bun run typecheck`
+- **구현 대상**: `components/gas/status-message.tsx` — raw `<div>` 기반 배너/빈상태 레이아웃을 Astryx 전용 컴포넌트로: `PartialResultsBanner`→`Banner`(status="info"), 나머지 3개(empty/location-denied/api-error)→`EmptyState`(icon/title/description/actions), 재시도 버튼→Astryx `Button`. `.test.tsx`(selector 변경 없음, `[S9-1]`~`[S9-4]` 인용 태그만 추가)
+- **검증**: `bun run test -- status-message` 통과, `bun run test` 전체 180/180, `bun run typecheck`, `bun run build` 성공
 
 ---
 
