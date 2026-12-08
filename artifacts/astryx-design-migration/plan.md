@@ -193,14 +193,14 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 9: 즐겨찾기 목록 화면 (S8)
+### Task 9: 즐겨찾기 목록 화면 (S8) — ✅ 완료
 
 - **담당 판정 기준**: S8-1, S8-2, S8-3
 - **크기**: S (2파일)
 - **의존성**: Task 1
-- **참조**: 없음
-- **구현 대상**: `components/gas/favorites-list.tsx`(Card→Card), `.test.tsx`
-- **검증**: `bun run test -- favorites-list`, `bun run typecheck`
+- **참조**: Task 8의 "Dense data = rows" 학습 재사용 — 여기도 Card 하나당 즐겨찾기 1개라 Card→Card가 아니라 List/ListItem으로
+- **구현 대상**: `components/gas/favorites-list.tsx`(Card→`List`/`ListItem`, 로딩 스피너→`Spinner`, 빈 상태 안내→`Icon`+`Text`, 중앙정렬 레이아웃→`VStack`), `.test.tsx`(selector 변경 없음, `[S8-1]`~`[S8-3]` 인용 태그만 추가)
+- **검증**: `bun run test -- favorites-list` 통과, `bun run test` 전체 180/180, `bun run typecheck`, `bun run build` 성공
 
 ---
 
