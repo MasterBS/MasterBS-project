@@ -72,3 +72,18 @@ date: 2026-12-08
 **에피소드**: Task 4(설정 시트, Sheet→Drawer)에서 `bun run test -- settings-sheet`가 전부 `dialog.showModal is not a function`로 깨져서 `vitest.setup.ts`에 폴리필을 추가해 해결했다. 그 다음 전체 `bun run test`에서 `app/page.test.tsx`의 다른 feature(sso-login, map-provider-selection) 테스트 2개가 "선택 화면 대신 검색 화면에 진입했다"를 `queryByText(...).not.toBeInTheDocument()`로 검증하다가 실패했는데, 원인은 그 테스트가 쓰는 캡션 문구("지도 provider를 선택하세요")가 **마침 로그인 때의 지도 공급자 선택 화면과 설정 시트 둘 다에 쓰이는 동일 문자열**이라서, 검색 화면에 전환된 후에도 닫힌 SettingsSheet의 Drawer content가 DOM에 남아있어 `queryByText`가 그걸 찾아버린 것. `toBeVisible()`로 바꾸자 정상 통과.
 
 **증거**: 폴리필 추가 전 `bun run test -- settings-sheet` → 5 failed(`TypeError: dialog.showModal is not a function`). 폴리필 후 6/6 통과. `app/page.test.tsx` 두 테스트를 `.not.toBeVisible()`로 수정 후 `bun run test` 전체 179/179 통과.
+
+---
+triggers: [Card-wrapped list, "dense data", List ListItem, "Dense data = rows", isSelected aria-current, aria-pressed vs aria-current, ListItem onClick invisible button, nested button, ToggleButton isDisabled aria-disabled, toBeDisabled 실패]
+status: verified
+scope: this-repo (@astryxdesign/core 0.7.19, CLAUDE.md의 Astryx 규칙)
+date: 2026-12-08
+---
+
+## CLAUDE.md의 "Dense data = rows(List/Item), not Card-wrapped lists"는 narrow 1:1 swap 원칙보다 우선한다 + Astryx의 "disabled"는 aria-disabled이고 ListItem의 "selected"는 aria-current다
+
+**지시문**: (1) 이번 마이그레이션의 기본 방침은 "기존 Tailwind 레이아웃을 보존하는 narrow 1:1 컴포넌트 교체"였지만, CLAUDE.md에 박힌 Astryx 자체 규칙 중 명시적으로 이름까지 짚은 것("Dense data = rows (Table, List/Item), not Card-wrapped lists")과 충돌하면 narrow-swap 방침이 아니라 그 명시적 규칙을 따른다 — station-list.tsx처럼 Card 하나당 항목 하나씩 반복하는 패턴은 이 규칙이 금지하는 정확한 사례이고, Astryx 자체 `Card` 컴포넌트 문서도 "a page's people... are page content, so set them under headings... or in one List, not a Card each"라고 같은 말을 한다 — 두 출처가 일치하면 재량의 여지가 없다. `List`+`ListItem`(label/description/startContent/endContent)으로 다시 짜고, 끝에 들어가는 여러 조각(즐겨찾기 버튼+가격+길찾기 버튼)은 raw `<div>`/`<span>` 대신 `HStack`/`VStack`(`@astryxdesign/core/Stack`)으로 배치한다. (2) `ListItem`의 `onClick`은 "invisible button pattern"이라고 문서에 적혀 있어서 행 전체가 하나의 `<button>`으로 감싸질까 걱정했는데, 실제 렌더 결과는 `label`+`description`만 `<button aria-current=...>`로 감싸고 `startContent`/`endContent`는 그 버튼의 형제(sibling)로 남는다 — `endContent`에 중첩 `<button>`(즐겨찾기, 길찾기)을 넣어도 버튼-안-버튼 HTML 위반이 생기지 않는다. (3) `ListItem`의 `isSelected`는 `aria-pressed`가 아니라 `aria-current="true"`로 렌더되고, 선택 안 된 항목엔 그 속성 자체가 없다(`"false"`로 세팅되는 게 아니라 속성이 없음) — `closest('[aria-pressed]')` 류 테스트는 `closest('[aria-current]')`로, "선택 안 됨" 쪽은 `toHaveAttribute(..., "false")`가 아니라 `toBeNull()`로 바꿔야 한다. (4) Astryx `Button`/`ToggleButton`의 `isDisabled`는 네이티브 `disabled` 속성이 아니라 `aria-disabled="true"`로 렌더된다(포커스를 안 잃게 하려는 의도적 설계, Button 문서의 `isLoading` 설명에도 같은 패턴이 언급돼 있다) — `toBeDisabled()`가 거짓으로 실패하니 `toHaveAttribute("aria-disabled", "true")`로 검증한다.
+
+**에피소드**: Task 8에서 처음엔 station-list.tsx를 Card→Card로 그대로 1:1 치환하려다가, Astryx `Card` 컴포넌트 문서 자체가 "목록엔 Card 대신 List" 식으로 말리는 걸 보고 CLAUDE.md의 같은 규칙을 다시 확인한 뒤 List/ListItem으로 바꿨다. `ListItem.onClick`이 전체 행을 감싸는 줄 알고 중첩 버튼 충돌을 걱정했는데, jsdom에 직접 렌더해서 `container.innerHTML`을 떠보니 label/description만 버튼으로 감싸는 구조라 걱정이 기우였음을 확인했다. `favorite-button.tsx`를 `ToggleButton`으로 바꾼 뒤 "disables the button while a toggle request is in flight" 테스트가 `toBeDisabled()`에서 깨져서, Button류 전체가 `aria-disabled` 패턴을 쓴다는 걸 알았다.
+
+**증거**: jsdom 렌더 덤프에서 `<li><span>1</span><button aria-current="true">1위주유소SK에너지 · 850m</button><span><div><button aria-label="즐겨찾기">...</button><button>길찾기</button></div></span></li>` 구조 확인(startContent/endContent가 버튼 밖에 있음). `station-list.test.tsx`의 `closest('[aria-pressed]')`→`closest('[aria-current]')` + `toBeNull()` 수정, `favorite-button.test.tsx`의 `toBeDisabled()`→`toHaveAttribute("aria-disabled", "true")` 수정 후 `bun run test` 전체 180/180 통과.

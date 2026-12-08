@@ -179,17 +179,17 @@ CLI로 확인한 실제 import 경로:
 
 ---
 
-### Task 8: 주유소 리스트 + 즐겨찾기 토글 (S5, S7)
+### Task 8: 주유소 리스트 + 즐겨찾기 토글 (S5, S7) — ✅ 완료
 
-- **담당 판정 기준**: S5-1, S5-2, S5-3, S5-4, S7-1, S7-2, S7-3, INV-2(즐겨찾기 버튼의 `aria-pressed` 등 상태 표현 유지 — 기존 favorite-button.test.tsx의 "starts unfilled (aria-pressed=false)" 테스트가 그 증거)
+- **담당 판정 기준**: S5-1, S5-2, S5-3, S5-4, S7-1, S7-2, S7-3, INV-2(즐겨찾기 버튼의 `aria-pressed` 등 상태 표현 유지 — `favorite-button.test.tsx`의 "starts unfilled (aria-pressed=false)" 테스트가 그 증거. `ToggleButton`도 `aria-pressed`를 그대로 렌더함을 확인)
 - **크기**: M (4파일: station-list.tsx/.test.tsx, favorite-button.tsx/.test.tsx)
 - **의존성**: Task 1
-- **참조**: 없음
+- **참조**: CLAUDE.md의 Astryx 가이드 "Dense data = rows (Table, List/Item), not Card-wrapped lists" — Astryx `Card` 컴포넌트 문서 자체도 동일하게 권고. narrow 1:1 swap 방침보다 이 명시적 규칙이 우선한다(위 학습 참고)
 - **구현 대상**:
-  - `components/gas/station-list.tsx`(Button→Button, Card→Card)
-  - `components/gas/favorite-button.tsx`(Button→Button 또는 IconButton — 하트 아이콘 전용이면 IconButton이 더 적합, 구현 시 확인)
-  - 두 `.test.tsx`
-- **검증**: `bun run test -- station-list favorite-button`, `bun run typecheck`
+  - `components/gas/station-list.tsx`: Card(항목당 1개)→**`List`/`ListItem`**(Dense-data 규칙 때문에 Card 매핑을 포기)로 재구성. 순위 배지는 shadcn 토큰(`bg-primary` 등, Task 13에서 사라질 CSS 변수) 의존을 피해 `Text color="accent"`로 단순화. endContent 내부 버튼 배치는 raw `<div>` 대신 `HStack`/`VStack`(`@astryxdesign/core/Stack`) 사용. "길찾기" Button→Astryx Button.
+  - `components/gas/favorite-button.tsx`: Button→**`ToggleButton`**(isIconOnly, icon/pressedIcon으로 채워진/빈 하트 표현) — 아이콘 전용 토글이라 ToggleButton이 IconButton보다 적합(눌림 상태를 자체적으로 표현).
+  - 두 `.test.tsx`: `ListItem.isSelected`가 `aria-pressed`가 아니라 `aria-current="true"`로 렌더됨(선택 안 됨은 속성 자체가 없음) — selector 수정. `ToggleButton.isDisabled`는 네이티브 `disabled`가 아니라 `aria-disabled="true"` — `toBeDisabled()`→`toHaveAttribute("aria-disabled", "true")`로 수정.
+- **검증**: `bun run test -- station-list favorite-button` 통과, `bun run test` 전체 180/180, `bun run typecheck`, `bun run build` 성공. jsdom 렌더 확인: `ListItem`의 `onClick`은 label/description만 감싸는 버튼이라 endContent의 중첩 버튼(즐겨찾기/길찾기)과 버튼-안-버튼 충돌 없음.
 
 ---
 

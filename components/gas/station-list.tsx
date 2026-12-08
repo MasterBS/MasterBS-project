@@ -1,9 +1,11 @@
 import { NavigationIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
 import { FavoriteButton } from "@/components/gas/favorite-button";
 import { openRoute, type LatLng } from "@/lib/directions";
-import { cn } from "@/lib/utils";
 import type { MapProvider } from "@/types/map-provider";
 import type { Station } from "@/types/station";
 
@@ -32,51 +34,39 @@ export function StationList({
   provider: MapProvider;
 }) {
   return (
-    <ul className="flex flex-col gap-2">
-      {stations.map((station, index) => {
-        const isSelected = station.id === selectedId;
-        return (
-          <li key={station.id}>
-            <Card
-              size="sm"
-              className={cn("flex-row items-center gap-3", isSelected && "ring-2 ring-primary")}
-            >
-              <CardContent className="flex flex-1 items-center gap-3">
-                <button
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelect?.(station.id)}
-                  className="flex flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-primary-foreground">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">{station.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {station.brandLabel} · {formatDistance(station.distance)}
-                    </p>
-                  </div>
-                </button>
-                <FavoriteButton station={station} />
-                <div className="shrink-0 text-right">
-                  <div className="text-sm font-bold">{formatPrice(station.price)}</div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="mt-1"
-                    onClick={() => openRoute(provider, currentLocation, station, station.name)}
-                  >
-                    <NavigationIcon data-icon="inline-start" aria-hidden="true" />
-                    길찾기
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </li>
-        );
-      })}
-    </ul>
+    <List hasDividers>
+      {stations.map((station, index) => (
+        <ListItem
+          key={station.id}
+          itemKey={station.id}
+          isSelected={station.id === selectedId}
+          onClick={() => onSelect?.(station.id)}
+          startContent={
+            <Text type="label" weight="bold" color="accent">
+              {index + 1}
+            </Text>
+          }
+          label={station.name}
+          description={`${station.brandLabel} · ${formatDistance(station.distance)}`}
+          endContent={
+            <HStack gap={2} vAlign="center">
+              <FavoriteButton station={station} />
+              <VStack gap={1} hAlign="end">
+                <Text type="label" weight="bold">
+                  {formatPrice(station.price)}
+                </Text>
+                <Button
+                  label="길찾기"
+                  icon={<Icon icon={NavigationIcon} />}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => openRoute(provider, currentLocation, station, station.name)}
+                />
+              </VStack>
+            </HStack>
+          }
+        />
+      ))}
+    </List>
   );
 }
