@@ -33,4 +33,13 @@ describe("LoginGate [sso-login S10][S10]", () => {
     await user.click(screen.getByRole("button", { name: "구글로 로그인" }));
     expect(signInMock).toHaveBeenCalledWith("google");
   });
+
+  it("[sso-login S3-1][S3-1] shows the failure message above the provider buttons after a failed login", async () => {
+    window.history.replaceState(null, "", "/?error=OAuthCallbackError");
+    render(<LoginGate />);
+
+    expect(await screen.findByText("로그인하지 못했어요. 다시 시도해 주세요")).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(3);
+    window.history.replaceState(null, "", "/");
+  });
 });

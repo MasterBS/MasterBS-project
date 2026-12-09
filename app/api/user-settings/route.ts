@@ -1,10 +1,9 @@
 import { auth } from "@/lib/auth";
 import { getUserSettings, upsertUserSettings } from "@/services/user-settings";
-import { BRAND_KEYS } from "@/config/opinet";
+import { BRAND_KEYS, FUEL_TYPES, isFuelType } from "@/config/opinet";
 import { MAP_PROVIDER_LABELS } from "@/config/map-provider";
 import type { UserSettingsPartial } from "@/types/user-settings";
 
-const FUEL_TYPES = ["gasoline", "diesel", "lpg"];
 const MAP_PROVIDERS = Object.keys(MAP_PROVIDER_LABELS);
 
 function unauthorized() {
@@ -19,7 +18,7 @@ function validatePartial(body: unknown): { ok: true; value: UserSettingsPartial 
   }
   const { fuelType, brands, mapProvider } = body as Record<string, unknown>;
 
-  if (fuelType !== undefined && !FUEL_TYPES.includes(fuelType as string)) {
+  if (fuelType !== undefined && !isFuelType(fuelType)) {
     return { ok: false, error: `fuelType은 ${FUEL_TYPES.join("/")} 중 하나여야 합니다.` };
   }
   if (brands !== undefined) {

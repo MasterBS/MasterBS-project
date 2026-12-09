@@ -146,3 +146,51 @@ date: 2026-08-09
 **에피소드**: sso-login execute-plan 에이전트는 "test:e2e 12/12 통과"를 보고했고 실제로 그 세션 안에서는 맞았을 것이다. 검증 세션에서 새 의존성(`@supabase/supabase-js`, `next-auth`)을 받으려고 `bun install`을 돌리자 playwright가 1.59.1로 올라갔고(revision 1217 요구), `bun run test:e2e`가 실행 자체는 되지만 실 브라우저를 못 찾는 상태가 됐다. `playwright@1.56.0`/`@playwright/test@1.56.0`을 `--no-save`로 재설치해 revision 1194와 다시 맞춘 뒤 12/12 통과를 직접 재현했다.
 
 **증거**: `bun install` 직후 `node_modules/playwright-core/package.json`이 `1.59.1`이었던 것, `node -e "require('./node_modules/playwright-core/browsers.json')..."`로 확인한 요구 revision `1217` vs `/opt/pw-browsers`에 실재하는 `1194`, `playwright@1.56.0` 재설치 후 `bun run test:e2e -- sso-login` 12/12 통과 재현.
+
+---
+triggers: [Auth.js, next-auth, pages.signIn, pages.error, "/api/auth/error?error=Configuration", "/?error=OAuthCallbackError", access_denied, 로그인 취소, 로그인 실패 리다이렉트, next-auth 기본 에러 페이지]
+status: verified
+scope: next-auth@5.0.0-beta.32 (@auth/core/index.js 오류 처리부)
+date: 2026-11-28
+---
+## 로그인 취소·콜백 실패는 pages.signIn으로, 설정 오류는 pages.error로 간다 — 커스텀 로그인 화면으로 모으려면 둘 다 지정한다
+
+**지시문**: 인증 오류를 모두 커스텀 로그인 화면으로 돌려보내려면 `pages: { signIn: "/", error: "/" }`처럼 둘 다 지정하라. `@auth/core`는 `error.kind`가 `"signIn"`인 오류(OAuthCallbackError, AccessDenied 등 콜백 처리 중 오류)를 `pages.signIn`으로, kind가 없는 오류(Configuration 등)를 `pages.error`로 보낸다(`pageKind = error.kind || "error"`). 하나만 지정하면 나머지는 next-auth 기본 페이지(`/api/auth/signin`, `/api/auth/error`)로 간다. `signIn("kakao")`처럼 provider를 명시한 시작 흐름은 `pages.signIn`의 영향을 받지 않는다.
+**에피소드**: 미병합 `feat/naver-login` 브랜치(2026-09-20)에서 `pages.error`만 지정했다가, e2e로 `/api/auth/callback/naver?error=access_denied`를 밟자 기본 로그인 페이지("Sign in with Naver")로 가는 것을 발견했다. main은 반대로 `pages.signIn`만 지정돼 있어서, 운영에서 `client_id`가 비어 있던 구글 콜백이 `/api/auth/error?error=Configuration`(기본 에러 페이지)로 떨어지는 것을 확인했다. 단위 테스트(`authConfig.pages`)만으로는 어느 쪽도 잡히지 않고, 실제 리다이렉트를 밟는 e2e에서만 드러난다.
+**증거**: `lib/auth.test.ts`·`e2e/sso-login.spec.ts`의 `[sso-login S3-1]` 테스트(콜백 취소 경로, `/api/auth/error?error=Configuration` 경로 모두 "/"로 복귀)
+
+---
+triggers: [shadcn add, "import { cn } from \"cn\"", "\"cn\": \"^0.", package.json cn 의존성, components/ui/alert.tsx, empty.tsx, skeleton.tsx, radix-maia, shadcn CLI 4.x]
+status: verified
+scope: this-repo (shadcn CLI 4.x, style radix-maia, components.json aliases.utils = "@/lib/utils")
+date: 2026-11-28
+---
+## `shadcn add`가 `cn`을 npm 패키지로 해석해 import와 dependency를 오염시킨다 — 추가할 때마다 diff를 확인한다
+
+**지시문**: `bunx --bun shadcn@latest add <component>` 직후에는 항상 `git status`와 `git diff package.json`을 보라. 새로 생성된 파일의 import가 `import { cn } from "cn"`이고 `package.json`에 `"cn"` 의존성이 추가됐으면, 그 새 파일의 import만 `@/lib/utils`로 고치고 `bun remove cn`으로 의존성을 지운다. 새로 생성된 파일을 고치는 것이라 `.claude/rules/shadcn-guard.md`의 "기존 `components/ui/*` 수정 금지"와 충돌하지 않는다. CLI가 왜 이렇게 생성하는지(근본 원인)는 확인하지 못했다.
+**에피소드**: 3번 재현됐다. 미병합 `feat/naver-login` 브랜치에서 `add alert`(2026-09-20), `add empty skeleton`(같은 날)에 이어, main에서 `add alert`(2026-11-28)에서도 같은 import와 `"cn"` 의존성이 생겼다. 매번 즉시 고쳐서, 그대로 두었을 때 빌드나 런타임에서 어떻게 깨지는지는 확인하지 않았다.
+**증거**: commit 44b5b55의 `components/ui/alert.tsx`(수정 후 `@/lib/utils` import), 같은 커밋에서 `package.json`·`bun.lock`에 `cn`이 없는 것
+
+---
+triggers: [useFavorites, use-account-filters, 낙관적 갱신, optimistic update, 마운트 fetch, 초기 조회 race, 늦게 도착한 응답이 덮어씀, 병렬 e2e만 실패, 단독 실행은 통과]
+status: verified
+scope: this-repo (클라이언트 훅이 마운트 시 서버 값을 불러오고, 사용자 조작으로 같은 상태를 바꾸는 구조)
+date: 2026-09-20
+---
+## 마운트 시 초기 조회가 늦게 도착하면 그 사이의 낙관적 갱신을 덮어쓴다 — 병렬 e2e에서만 드러난다
+
+**지시문**: "마운트 시 서버 값 fetch + 사용자 조작 시 낙관적 갱신" 구조의 훅은 사용자가 초기 응답 전에 조작할 수 있다고 가정하라. 조작 처리는 초기 조회 Promise를 기다린 뒤 그 결과를 기준으로 판단하거나, 초기 응답이 도착했을 때 그 사이에 사용자가 바꾼 값이 있으면 덮어쓰지 않게 한다. e2e가 단독 실행에서는 통과하고 병렬 실행(worker 여러 개)에서만 "누른 값이 반영되지 않는다"로 실패하면 이 타이밍 버그부터 의심한다.
+**에피소드**: 미병합 `feat/naver-login` 브랜치의 즐겨찾기 훅에서, 별 클릭 직후 초기 `GET /api/favorites`가 늦게 도착해 `[]`로 덮어쓰는 버그가 병렬 e2e에서만 나타났다. 처음엔 "reload가 진행 중인 POST를 끊는다"는 테스트 레이스로 가정해 `waitForResponse`를 추가했지만 그대로 실패해(가설 기각), 페이지 스냅샷으로 실제 버그를 확인하고 단위 테스트로 RED를 재현한 뒤 고쳤다. **main의 `hooks/use-account-filters.ts`도 같은 구조다**(마운트 GET 결과로 `fuel`/`brands`를 무조건 덮어씀) — 계정 조회가 느릴 때 그 전에 바꾼 유종이 되돌아갈 수 있지만, main에서 재현하거나 고치지는 않았다.
+**증거**: 미병합 로컬 브랜치 `feat/naver-login`의 commit 4e58c35(`hooks/use-favorites.naver-login.test.ts`의 "a star clicked before the initial list arrives..." 테스트와 수정 후 e2e 3회 연속 통과). 해당 브랜치는 원격에 없다.
+
+---
+triggers: [Playwright, reuseExistingServer, webServer, "There was a problem with the server configuration", "Process from config.webServer was not able to start", "Unable to acquire lock at", .next/dev/lock, 새 환경변수, dev server 재사용]
+status: verified
+scope: this-repo (playwright.config.ts `reuseExistingServer: !process.env.CI`, Next.js 16 dev)
+date: 2026-11-28
+---
+## Playwright의 dev server 재사용·잠금 파일 때문에 e2e가 코드와 무관하게 실패한다
+
+**지시문**: e2e를 돌리기 전에 `lsof -nP -i :3000 -sTCP:LISTEN`으로 이미 떠 있는 dev server가 있는지 보라. 있으면 Playwright가 그 서버를 재사용하므로, 그 뒤에 `.env.local`에 추가한 변수나 새 라우트를 보지 못해 500(`There was a problem with the server configuration`)이 날 수 있다 — 종료하고 다시 돌린다. 반대로 떠 있는 서버가 없는데 `Process from config.webServer was not able to start`가 나면 `bunx next dev`를 직접 띄워 메시지를 보고, `Unable to acquire lock at .next/dev/lock`이면 실행 중인 next 프로세스가 없는 것을 확인한 뒤 `.next/dev/lock`만 지우고 다시 돌린다.
+**에피소드**: 미병합 `feat/naver-login` 브랜치에서 일주일 전에 뜬 dev server가 `AUTH_SECRET` 추가 전 환경을 들고 있어 e2e 4건 중 3건이 500이었다(2026-09-20). 2026-11-28에는 반대로 이전에 강제 종료된 dev server의 잠금 파일만 남아 Playwright가 webServer를 띄우지 못했다(`ps`로 next 프로세스가 없음을 확인 후 `.next/dev/lock` 삭제로 해결).
+**증거**: 2026-11-28 `bunx next dev` 출력의 `Unable to acquire lock at /Users/.../.next/dev/lock`, 잠금 파일 삭제 후 `bun run test:e2e -- sso-login` 14건 통과

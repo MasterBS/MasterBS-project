@@ -121,4 +121,20 @@ describe("findCheapestStations [stations]", () => {
     expect(Number(url.searchParams.get("x"))).toBeCloseTo(311923, 0);
     expect(Number(url.searchParams.get("y"))).toBeCloseTo(551192, 0);
   });
+
+  // 고급휘발유(B034)·등유(C004) prodcd는 이 환경에서 opinet.co.kr 접근이 막혀 실호출로
+  // 확인하지 못한 추정값이다(config/opinet.ts 참고) - 네트워크가 허용되면 LPG 때처럼
+  // 실제로 빈 배열이 아닌 결과가 오는지 반드시 재확인한다.
+  it.each([
+    ["premiumGasoline", "B034"],
+    ["kerosene", "C004"],
+  ] as const)("[fuel-types] maps fuel=%s to prodcd=%s in the request URL", async (fuel, prodcd) => {
+    vi.stubEnv("OPINET_API_KEY", "test-key");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async () => jsonResponse([makeRaw()]));
+
+    await findCheapestStations({ lat: 37.5587543, lng: 127.0008881, fuel });
+
+    const url = new URL(String(fetchMock.mock.calls[0][0]));
+    expect(url.searchParams.get("prodcd")).toBe(prodcd);
+  });
 });
