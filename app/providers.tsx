@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Theme } from "@astryxdesign/core/theme";
-import { themes, defaultThemeSlug } from "@/astryx-themes";
+import { appNeutralTheme } from "@/src/themes/app/app-neutral";
+import "@astryxdesign/theme-neutral/fonts.css";
+import "@/src/themes/app/app-neutral.css";
 
 export type ColorMode = "light" | "dark";
 
@@ -46,7 +48,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <ColorModeContext value={{ mode, toggleMode }}>
-      <Theme theme={themes[defaultThemeSlug]} mode={mode}>
+      <Theme theme={appNeutralTheme} mode={mode}>
         {children}
       </Theme>
     </ColorModeContext>
