@@ -22,7 +22,7 @@ function makeStation(overrides: Partial<Station> = {}): Station {
 const CURRENT_LOCATION = { lat: 37.5587543, lng: 127.0008881 };
 
 describe("StationList [S1-2]", () => {
-  it("[S1-2] renders up to 5 items with rank, name, brand, formatted distance and price", () => {
+  it("[S1-2][S5-1] renders up to 5 items with rank, name, brand, formatted distance and price", () => {
     const stations = [
       makeStation({ id: "1", name: "1위주유소", price: 1830, distance: 850 }),
       makeStation({ id: "2", name: "2위주유소", price: 1840, distance: 2900 }),
@@ -64,22 +64,19 @@ describe("StationList [S1-2]", () => {
     expect(onSelect).toHaveBeenCalledWith("2");
   });
 
-  it("[S5] marks the station matching selectedId as pressed/selected", () => {
+  it("[S5][S5-2] marks the station matching selectedId as pressed/selected", () => {
     const stations = [makeStation({ id: "1" }), makeStation({ id: "2", name: "다른주유소" })];
 
     render(<StationList stations={stations} selectedId="2" currentLocation={CURRENT_LOCATION} provider="kakao" />);
 
-    expect(screen.getByText("다른주유소").closest('[aria-pressed]')).toHaveAttribute(
-      "aria-pressed",
+    expect(screen.getByText("다른주유소").closest("[aria-current]")).toHaveAttribute(
+      "aria-current",
       "true",
     );
-    expect(screen.getByText("테스트주유소").closest('[aria-pressed]')).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    expect(screen.getByText("테스트주유소").closest("[aria-current]")).toBeNull();
   });
 
-  it("[S6] opens the Kakao route URL in a new tab when 길찾기 is clicked", async () => {
+  it("[S6][S5-4] opens the Kakao route URL in a new tab when 길찾기 is clicked", async () => {
     const user = userEvent.setup();
     const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
     const station = makeStation({ id: "1", lat: 37.6, lng: 127.1 });
@@ -117,7 +114,7 @@ describe("StationList [S1-2]", () => {
     openSpy.mockRestore();
   });
 
-  it("[sso-login INV-2][INV-2] renders a favorite (heart) button for every list item", () => {
+  it("[sso-login INV-2][INV-2][S5-3] renders a favorite (heart) button for every list item", () => {
     const stations = [makeStation({ id: "1" }), makeStation({ id: "2", name: "다른주유소" })];
 
     render(<StationList stations={stations} currentLocation={CURRENT_LOCATION} provider="kakao" />);
@@ -125,7 +122,7 @@ describe("StationList [S1-2]", () => {
     expect(screen.getAllByRole("button", { name: "즐겨찾기" })).toHaveLength(2);
   });
 
-  it("[S6] clicking 길찾기 does not also select the station", async () => {
+  it("[S6][S5-4] clicking 길찾기 does not also select the station", async () => {
     const user = userEvent.setup();
     vi.spyOn(window, "open").mockImplementation(() => null);
     const onSelect = vi.fn();

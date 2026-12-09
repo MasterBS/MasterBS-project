@@ -10,7 +10,7 @@ vi.mock("next-auth/react", () => ({
 const { LoginGate } = await import("./login-gate");
 
 describe("LoginGate [sso-login S10][S10]", () => {
-  it("[sso-login S10][S10] renders exactly the 3 supported providers (Kakao/Naver/Google, no Apple)", () => {
+  it("[sso-login S10][S10][S1-1] renders exactly the 3 supported providers (Kakao/Naver/Google, no Apple)", () => {
     render(<LoginGate />);
 
     expect(screen.getByRole("button", { name: "카카오로 로그인" })).toBeInTheDocument();
@@ -20,7 +20,7 @@ describe("LoginGate [sso-login S10][S10]", () => {
     expect(screen.getAllByRole("button")).toHaveLength(3);
   });
 
-  it("[sso-login S3][S3] calls signIn with the clicked provider's id", async () => {
+  it("[sso-login S3][S3][S1-2] calls signIn with the clicked provider's id", async () => {
     const user = userEvent.setup();
     render(<LoginGate />);
 

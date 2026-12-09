@@ -1,15 +1,9 @@
 "use client";
 
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-  FieldLegend,
-  FieldSet,
-} from "@/components/ui/field";
-import { Switch } from "@/components/ui/switch";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { HStack, VStack } from "@astryxdesign/core/Stack";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Text } from "@astryxdesign/core/Text";
 import { BRAND_KEYS, BRAND_LABEL_MAP } from "@/config/opinet";
 import type { BrandKey } from "@/types/station";
 
@@ -30,31 +24,28 @@ export function Filters({ brands, onBrandsChange, selfOnly, onSelfOnlyChange }: 
   }
 
   return (
-    <FieldSet>
-      <FieldLegend variant="label">필터</FieldLegend>
-      <FieldGroup className="gap-3">
-        <div className="flex flex-wrap gap-3">
-          {BRAND_KEYS.map((brand) => (
-            <Field key={brand} orientation="horizontal" className="w-auto">
-              <Checkbox
-                id={`brand-${brand}`}
-                checked={brands.includes(brand)}
-                onCheckedChange={(checked) => toggleBrand(brand, checked === true)}
-              />
-              <FieldLabel htmlFor={`brand-${brand}`} className="font-normal">
-                {BRAND_LABEL_MAP[brand]}
-              </FieldLabel>
-            </Field>
-          ))}
-        </div>
-        <Field orientation="horizontal">
-          <Switch id="self-only" checked={selfOnly} onCheckedChange={onSelfOnlyChange} />
-          <FieldLabel htmlFor="self-only" className="font-normal">
-            셀프주유소만 보기
-          </FieldLabel>
-        </Field>
-        <FieldDescription>이름 기준 추정치이며 정확하지 않을 수 있어요</FieldDescription>
-      </FieldGroup>
-    </FieldSet>
+    <VStack gap={3}>
+      <Text type="label" weight="semibold">
+        필터
+      </Text>
+      <HStack gap={3} wrap="wrap">
+        {BRAND_KEYS.map((brand) => (
+          <CheckboxInput
+            key={brand}
+            label={BRAND_LABEL_MAP[brand]}
+            value={brands.includes(brand)}
+            onChange={(checked) => toggleBrand(brand, checked)}
+          />
+        ))}
+      </HStack>
+      <Switch
+        label="셀프주유소만 보기"
+        value={selfOnly}
+        onChange={(checked) => onSelfOnlyChange(checked)}
+      />
+      <Text type="supporting" color="secondary">
+        이름 기준 추정치이며 정확하지 않을 수 있어요
+      </Text>
+    </VStack>
   );
 }

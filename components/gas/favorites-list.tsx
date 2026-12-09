@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { HeartIcon, Loader2Icon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { HeartIcon } from "lucide-react";
+import { Icon } from "@astryxdesign/core/Icon";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { VStack } from "@astryxdesign/core/Stack";
+import { Text } from "@astryxdesign/core/Text";
 import { AccountErrorMessage } from "@/components/gas/status-message";
 import { useFavorites } from "@/hooks/use-favorites";
 
@@ -23,9 +27,9 @@ export function FavoritesList() {
 
   if (status === "idle" || status === "loading") {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-24">
-        <Loader2Icon className="size-8 animate-spin" aria-hidden="true" />
-      </div>
+      <VStack gap={3} hAlign="center" padding={10}>
+        <Spinner size="lg" />
+      </VStack>
     );
   }
 
@@ -35,27 +39,25 @@ export function FavoritesList() {
 
   if (favorites.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-        <HeartIcon className="size-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm text-muted-foreground">즐겨찾은 주유소가 없어요</p>
-      </div>
+      <VStack gap={2} hAlign="center" padding={8}>
+        <Icon icon={HeartIcon} color="secondary" size="lg" />
+        <Text type="supporting" color="secondary">
+          즐겨찾은 주유소가 없어요
+        </Text>
+      </VStack>
     );
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <List hasDividers>
       {favorites.map((favorite) => (
-        <li key={favorite.id}>
-          <Card size="sm">
-            <CardContent>
-              <p className="truncate text-sm font-bold">{favorite.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {favorite.brandLabel} · {formatPrice(favorite.price)}
-              </p>
-            </CardContent>
-          </Card>
-        </li>
+        <ListItem
+          key={favorite.id}
+          itemKey={favorite.id}
+          label={favorite.name}
+          description={`${favorite.brandLabel} · ${formatPrice(favorite.price)}`}
+        />
       ))}
-    </ul>
+    </List>
   );
 }

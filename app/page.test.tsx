@@ -11,7 +11,11 @@ const useSessionMock = vi.fn();
 const signInMock = vi.fn();
 const useMapProviderMock = vi.fn();
 const useAccountFiltersMock = vi.fn();
+const useColorModeMock = vi.fn();
 
+vi.mock("./providers", () => ({
+  useColorMode: () => useColorModeMock(),
+}));
 vi.mock("@/hooks/use-geolocation", () => ({
   useGeolocation: () => useGeolocationMock(),
 }));
@@ -56,6 +60,8 @@ describe("Page [S1-1][S2]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     // 이 describe의 기존 테스트는 전부 "로그인 + 계정에 지도 provider가 이미 정해진 상태에서
     // 검색 화면이 보인다"는 전제라 기본값을 authenticated + naver로 둔다. 로그인/provider
     // 분기 자체는 아래 별도 describe에서 검증.
@@ -91,6 +97,41 @@ describe("Page [S1-1][S2]", () => {
     expect(screen.getByText("근처 주유소를 찾는 중…")).toBeInTheDocument();
   });
 
+  it("[astryx-design-migration S13-1][S13-1] always shows a dark/light toggle button in the header", () => {
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: /다크|라이트/ })).toBeInTheDocument();
+  });
+
+  it("[astryx-design-migration S13-2][S13-2] clicking the toggle button calls toggleMode, and its label reflects the current mode", async () => {
+    const user = userEvent.setup();
+    const toggleMode = vi.fn();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode });
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "다크 모드로 전환" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "다크 모드로 전환" }));
+
+    expect(toggleMode).toHaveBeenCalledTimes(1);
+  });
+
+  it("[astryx-design-migration S13-2][S13-2] shows the light-mode label when mode is dark", () => {
+    useColorModeMock.mockReturnValue({ mode: "dark", toggleMode: vi.fn() });
+    useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
+    useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
+
+    render(<Page />);
+
+    expect(screen.getByRole("button", { name: "라이트 모드로 전환" })).toBeInTheDocument();
+  });
+
   it("[S2] passes the newly selected fuel to useStations when the fuel toggle changes", async () => {
     const user = userEvent.setup();
     useGeolocationMock.mockReturnValue({
@@ -104,7 +145,7 @@ describe("Page [S1-1][S2]", () => {
 
     expect(useStationsMock).toHaveBeenLastCalledWith(expect.objectContaining({ fuel: "gasoline" }));
 
-    await user.click(screen.getByRole("radio", { name: "경유" }));
+    await user.click(screen.getByRole("button", { name: "경유" }));
 
     expect(useStationsMock).toHaveBeenLastCalledWith(expect.objectContaining({ fuel: "diesel" }));
   });
@@ -154,7 +195,7 @@ describe("Page [S1-1][S2]", () => {
     expect(screen.getByTestId("map-view-mock")).toHaveAttribute("data-selected-id", "2");
   });
 
-  it("[S3] unchecking a brand filter re-calls useStations with the remaining brands", async () => {
+  it("[S3][S4-1] unchecking a brand filter re-calls useStations with the remaining brands", async () => {
     const user = userEvent.setup();
     useGeolocationMock.mockReturnValue({
       status: "success",
@@ -176,7 +217,7 @@ describe("Page [S1-1][S2]", () => {
     );
   });
 
-  it("[S4-1] turning on the self-service filter re-calls useStations with selfOnly=true", async () => {
+  it("[S4-1][S4-3] turning on the self-service filter re-calls useStations with selfOnly=true", async () => {
     const user = userEvent.setup();
     useGeolocationMock.mockReturnValue({
       status: "success",
@@ -203,7 +244,7 @@ describe("Page [S1-1][S2]", () => {
     render(<Page />);
 
     expect(screen.getByText("위치 권한이 필요해요")).toBeInTheDocument();
-    expect(screen.queryByRole("radio", { name: "휘발유" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "휘발유" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("map-view-mock")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "다시 시도" }));
@@ -334,7 +375,7 @@ describe("Page [S1-1][S2]", () => {
     expect(await screen.findByTestId("map-view-mock")).toHaveAttribute("data-provider", "naver");
 
     await user.click(screen.getByRole("button", { name: "설정" }));
-    await user.click(await screen.findByRole("radio", { name: "카카오맵" }));
+    await user.click(await screen.findByRole("button", { name: "카카오맵" }));
 
     expect(screen.getByTestId("map-view-mock")).toHaveAttribute("data-provider", "kakao");
     expect(useStationsMock).toHaveBeenLastCalledWith(
@@ -351,6 +392,8 @@ describe("Page login gate [sso-login S10][S10][sso-login S3][S3]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     window.localStorage.clear();
   });
 
@@ -403,6 +446,8 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     useSessionMock.mockReturnValue({ status: "authenticated", data: { userKey: "kakao:1" } });
     useGeolocationMock.mockReturnValue({ status: "idle", coords: null, retry: vi.fn() });
     useStationsMock.mockReturnValue({ status: "idle", stations: [], error: null });
@@ -452,7 +497,7 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
     // S12-1: 계정에 저장(호출)됐다
     expect(setProviderSpy).toHaveBeenCalledWith("naver");
     // S12-2: 선택 화면 대신 검색 화면에 진입했다
-    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeInTheDocument();
+    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeVisible();
     expect(screen.getByText("내 주변 저가 주유소 TOP5")).toBeInTheDocument();
   });
 
@@ -461,7 +506,7 @@ describe("Page map provider branching [sso-login S11][S11][sso-login S12-1][S12-
 
     render(<Page />);
 
-    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeInTheDocument();
+    expect(screen.queryByText("지도 provider를 선택하세요")).not.toBeVisible();
     expect(screen.getByText("내 주변 저가 주유소 TOP5")).toBeInTheDocument();
     expect(useGeolocationMock).toHaveBeenCalled();
   });
@@ -499,6 +544,8 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     signInMock.mockReset();
     useMapProviderMock.mockReset();
     useAccountFiltersMock.mockReset();
+    useColorModeMock.mockReset();
+    useColorModeMock.mockReturnValue({ mode: "light", toggleMode: vi.fn() });
     useSessionMock.mockReturnValue({ status: "authenticated", data: { userKey: "kakao:1" } });
     useMapProviderMock.mockReturnValue({ status: "loaded", provider: "naver", setProvider: vi.fn() });
     useAccountFiltersMock.mockReturnValue({
@@ -513,7 +560,16 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     window.localStorage.clear();
   });
 
-  it("[sso-login S9-1][S9-1] clicking the header heart icon switches from the search screen to the favorites view", async () => {
+  it("[astryx-design-migration S13-1][S13-1] the dark/light toggle button is also visible in the favorites view", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+
+    await user.click(screen.getByRole("button", { name: "즐겨찾기 목록" }));
+
+    expect(screen.getByRole("button", { name: /다크|라이트/ })).toBeInTheDocument();
+  });
+
+  it("[sso-login S9-1][S9-1][S12-1] clicking the header heart icon switches from the search screen to the favorites view", async () => {
     const user = userEvent.setup();
     render(<Page />);
 
@@ -535,7 +591,7 @@ describe("Page favorites view [sso-login S9-1][S9-1]", () => {
     expect(screen.getByTestId("favorites-list-mock")).toBeInTheDocument();
   });
 
-  it("returns to the search screen when 검색으로 돌아가기 is clicked", async () => {
+  it("[S12-2] returns to the search screen when 검색으로 돌아가기 is clicked", async () => {
     const user = userEvent.setup();
     render(<Page />);
 

@@ -2,16 +2,12 @@
 
 import { useState } from "react";
 import { SettingsIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Drawer } from "@astryxdesign/core/Drawer";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import { MAP_PROVIDER_LABELS } from "@/config/map-provider";
 import type { MapProvider } from "@/types/map-provider";
 
@@ -27,37 +23,33 @@ export function SettingsSheet({
   const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger asChild>
-        <Button type="button" variant="outline" size="icon" aria-label="설정">
-          <SettingsIcon aria-hidden="true" />
-        </Button>
-      </SheetTrigger>
-      <SheetContent>
-        <SheetHeader>
-          <SheetTitle>설정</SheetTitle>
-          <SheetDescription>지도 provider를 선택하세요</SheetDescription>
-        </SheetHeader>
-        <div className="px-4">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            value={provider}
-            onValueChange={(next) => {
-              if (!next) return;
-              onProviderChange(next as MapProvider);
-              setOpen(false);
-            }}
-            className="w-full"
-          >
-            {PROVIDER_OPTIONS.map((option) => (
-              <ToggleGroupItem key={option} value={option} className="flex-1">
-                {MAP_PROVIDER_LABELS[option]}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      </SheetContent>
-    </Sheet>
+    <>
+      <IconButton
+        label="설정"
+        icon={<Icon icon={SettingsIcon} />}
+        variant="secondary"
+        onClick={() => setOpen(true)}
+      />
+      <Drawer isOpen={open} onOpenChange={setOpen} label="설정">
+        <Heading level={2}>설정</Heading>
+        <Text type="supporting" color="secondary">
+          지도 provider를 선택하세요
+        </Text>
+        <ToggleButtonGroup
+          label="지도 provider 선택"
+          type="single"
+          value={provider}
+          onChange={(next) => {
+            if (typeof next !== "string") return;
+            onProviderChange(next as MapProvider);
+            setOpen(false);
+          }}
+        >
+          {PROVIDER_OPTIONS.map((option) => (
+            <ToggleButton key={option} value={option} label={MAP_PROVIDER_LABELS[option]} />
+          ))}
+        </ToggleButtonGroup>
+      </Drawer>
+    </>
   );
 }

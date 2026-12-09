@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { HeartIcon, Loader2Icon } from "lucide-react";
+import { HeartIcon, Loader2Icon, MoonIcon, SunIcon } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Icon } from "@astryxdesign/core/Icon";
+import { useColorMode } from "./providers";
 import { useAccountFilters } from "@/hooks/use-account-filters";
 import { useGeolocation } from "@/hooks/use-geolocation";
 import { useMapProvider } from "@/hooks/use-map-provider";
 import { useStations } from "@/hooks/use-stations";
 import { MIN_RESULT_COUNT } from "@/config/opinet";
-import { Button } from "@/components/ui/button";
 import { FuelToggle } from "@/components/gas/fuel-toggle";
 import { Filters } from "@/components/gas/filters";
 import { FavoritesList } from "@/components/gas/favorites-list";
@@ -71,6 +74,8 @@ function StationSearch({
     geolocation.status === "loading" ||
     (geolocation.status === "success" && stations.status !== "success" && stations.status !== "error");
 
+  const { mode, toggleMode } = useColorMode();
+
   return (
     <main className="mx-auto max-w-6xl p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -78,22 +83,28 @@ function StationSearch({
           {view === "favorites" ? "즐겨찾기 목록" : "내 주변 저가 주유소 TOP5"}
         </h1>
         <div className="flex items-center gap-2">
+          <IconButton
+            label={mode === "light" ? "다크 모드로 전환" : "라이트 모드로 전환"}
+            icon={<Icon icon={mode === "light" ? MoonIcon : SunIcon} />}
+            variant="ghost"
+            onClick={toggleMode}
+          />
           {view === "favorites" ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => setView("search")}>
-              검색으로 돌아가기
-            </Button>
+            <Button
+              label="검색으로 돌아가기"
+              variant="secondary"
+              size="sm"
+              onClick={() => setView("search")}
+            />
           ) : (
             <>
               <SettingsSheet provider={provider} onProviderChange={setProvider} />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="즐겨찾기 목록"
+              <IconButton
+                label="즐겨찾기 목록"
+                icon={<Icon icon={HeartIcon} />}
+                variant="secondary"
                 onClick={() => setView("favorites")}
-              >
-                <HeartIcon aria-hidden="true" />
-              </Button>
+              />
               <ProfileMenu onOpenFavorites={() => setView("favorites")} />
             </>
           )}
@@ -181,7 +192,7 @@ function AuthenticatedApp() {
   if (mapProviderState.status === "error") {
     return (
       <main className="mx-auto max-w-sm p-4">
-        <AccountErrorMessage onRetry={mapProviderState.retry} />
+        <AccountErrorMessage onRetry={mapProviderState.retry} headingLevel={1} />
       </main>
     );
   }

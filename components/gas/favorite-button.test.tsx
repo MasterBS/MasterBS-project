@@ -76,7 +76,7 @@ describe("FavoriteButton [sso-login S7-1][S7-1][sso-login S7-2][S7-2]", () => {
     expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("reverts the optimistic update if the save request fails", async () => {
+  it("[S7-3] reverts the optimistic update if the save request fails", async () => {
     const user = userEvent.setup();
     fetchMock.mockResolvedValue({ ok: false, json: () => Promise.resolve({}) });
 
@@ -101,7 +101,7 @@ describe("FavoriteButton [sso-login S7-1][S7-1][sso-login S7-2][S7-2]", () => {
     const button = screen.getByRole("button", { name: "즐겨찾기" });
 
     await user.click(button);
-    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-disabled", "true");
 
     // 요청이 아직 안 끝났으니 같은 클릭이 두 번째 fetch를 만들면 안 된다
     await user.click(button);
@@ -109,6 +109,6 @@ describe("FavoriteButton [sso-login S7-1][S7-1][sso-login S7-2][S7-2]", () => {
 
     resolveFetch({ ok: true, json: () => Promise.resolve({ favorited: true }) });
     await screen.findByRole("button", { name: "즐겨찾기" });
-    expect(button).not.toBeDisabled();
+    expect(button).not.toHaveAttribute("aria-disabled", "true");
   });
 });

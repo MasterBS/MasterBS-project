@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { HeartIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { Icon } from "@astryxdesign/core/Icon";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useFavorites } from "@/hooks/use-favorites";
 import type { Station } from "@/types/station";
 
@@ -32,16 +32,14 @@ export function FavoriteButton({ station }: { station: Station }) {
   }
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label="즐겨찾기"
-      aria-pressed={favorited}
-      disabled={pending}
-      onClick={handleClick}
-    >
-      <HeartIcon className={cn(favorited && "fill-current text-primary")} aria-hidden="true" />
-    </Button>
+    <ToggleButton
+      label="즐겨찾기"
+      isIconOnly
+      icon={<Icon icon={HeartIcon} />}
+      pressedIcon={<Icon icon={HeartIcon} color="accent" style={{ fill: "currentColor" }} />}
+      isPressed={favorited}
+      onPressedChange={() => handleClick()}
+      isDisabled={pending}
+    />
   );
 }

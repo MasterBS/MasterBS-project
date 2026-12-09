@@ -5,6 +5,9 @@ import { render, screen } from "@testing-library/react";
 const useGeolocationMock = vi.fn();
 const useStationsMock = vi.fn();
 
+vi.mock("./providers", () => ({
+  useColorMode: () => ({ mode: "light", toggleMode: vi.fn() }),
+}));
 vi.mock("@/hooks/use-geolocation", () => ({
   useGeolocation: () => useGeolocationMock(),
 }));

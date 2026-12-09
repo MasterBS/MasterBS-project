@@ -153,7 +153,7 @@ describe("MapView [S1-2][INV-1]", () => {
     );
   });
 
-  it("[INV-1][tmap-provider-integration INV-1] forwards the same currentLocation and stations to whichever provider is active", () => {
+  it("[INV-1][tmap-provider-integration INV-1][S11-1] forwards the same currentLocation and stations to whichever provider is active", () => {
     const stations = [makeStation({ id: "1" }), makeStation({ id: "2" })];
     const currentLocation = { lat: 37.5, lng: 127.1 };
 
@@ -213,7 +213,7 @@ describe("MapView [S5-1][S5-2]", () => {
     vi.clearAllMocks();
   });
 
-  it("[S5-1] shows an error message and retry button when the SDK fails to load", async () => {
+  it("[S5-1][S11-2] shows an error message and retry button when the SDK fails to load", async () => {
     vi.mocked(KakaoMapView).mockImplementation(FailingProvider as never);
 
     render(

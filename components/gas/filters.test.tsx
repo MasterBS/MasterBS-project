@@ -25,7 +25,7 @@ describe("Filters [S3][S4-1][S4-2]", () => {
     expect(onBrandsChange).toHaveBeenCalledWith(["SKE", "HDO", "SOL", "ETC"]);
   });
 
-  it("[S3] re-checking a brand calls onBrandsChange with that brand added back", async () => {
+  it("[S3][S4-2] re-checking a brand calls onBrandsChange with that brand added back", async () => {
     const user = userEvent.setup();
     const onBrandsChange = vi.fn();
     const withoutGsc: BrandKey[] = ["SKE", "HDO", "SOL", "ETC"];
@@ -62,7 +62,7 @@ describe("Filters [S3][S4-1][S4-2]", () => {
     expect(onSelfOnlyChange).toHaveBeenCalledWith(true);
   });
 
-  it("[S4-2] always shows the self-service estimate caption below the toggle", () => {
+  it("[S4-2][S4-4] always shows the self-service estimate caption below the toggle", () => {
     render(
       <Filters
         brands={ALL_BRANDS}

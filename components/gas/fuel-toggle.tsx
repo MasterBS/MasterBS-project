@@ -1,6 +1,6 @@
 "use client";
 
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton";
 import type { FuelType } from "@/types/station";
 
 const FUEL_OPTIONS: { value: FuelType; label: string }[] = [
@@ -19,20 +19,17 @@ export function FuelToggle({
   onChange: (fuel: FuelType) => void;
 }) {
   return (
-    <ToggleGroup
+    <ToggleButtonGroup
+      label="유종 선택"
       type="single"
-      variant="outline"
       value={value}
-      onValueChange={(next) => {
-        if (next) onChange(next as FuelType);
+      onChange={(next) => {
+        if (typeof next === "string") onChange(next as FuelType);
       }}
-      className="w-full"
     >
       {FUEL_OPTIONS.map((option) => (
-        <ToggleGroupItem key={option.value} value={option.value} className="flex-1">
-          {option.label}
-        </ToggleGroupItem>
+        <ToggleButton key={option.value} value={option.value} label={option.label} />
       ))}
-    </ToggleGroup>
+    </ToggleButtonGroup>
   );
 }
