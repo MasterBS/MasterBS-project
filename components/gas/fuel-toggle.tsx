@@ -4,8 +4,8 @@ import { ToggleButton, ToggleButtonGroup } from "@astryxdesign/core/ToggleButton
 import type { FuelType } from "@/types/station";
 
 const FUEL_OPTIONS: { value: FuelType; label: string }[] = [
-  { value: "gasoline", label: "휘발유" },
   { value: "premiumGasoline", label: "고급휘발유" },
+  { value: "gasoline", label: "휘발유" },
   { value: "diesel", label: "경유" },
   { value: "kerosene", label: "등유" },
   { value: "lpg", label: "LPG" },
