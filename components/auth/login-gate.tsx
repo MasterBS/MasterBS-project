@@ -1,7 +1,9 @@
 "use client";
 
+import { FuelIcon } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { Button } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 import { Text } from "@astryxdesign/core/Text";
 import { LoginErrorAlert } from "./login-error-alert";
 
@@ -15,14 +17,17 @@ const PROVIDERS: { id: "kakao" | "naver" | "google"; label: string }[] = [
 
 export function LoginGate() {
   return (
-    <main className="mx-auto flex min-h-[70vh] max-w-sm flex-col items-center justify-center gap-6 p-4">
-      <div className="text-center">
-        <Text type="label" weight="bold" display="block">
-          내 주변 저가 주유소 TOP5
-        </Text>
-        <Text type="supporting" color="secondary" display="block">
-          로그인해야 이용할 수 있어요
-        </Text>
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col items-center gap-8 px-4 pt-[22vh] pb-8">
+      <div className="flex flex-col items-center gap-4 text-center">
+        <Icon icon={FuelIcon} color="accent" size="lg" />
+        <div>
+          <Text type="label" weight="bold" display="block">
+            내 주변 저가 주유소 TOP5
+          </Text>
+          <Text type="supporting" color="secondary" display="block">
+            로그인해야 이용할 수 있어요
+          </Text>
+        </div>
       </div>
       <LoginErrorAlert />
       <div className="flex w-full flex-col gap-2">

@@ -469,13 +469,6 @@ export const appNeutralTheme = {
       "base": {
         "padding": "var(--spacing-3)"
       }
-    },
-    "toggle-button": {
-      "base": {
-        "borderWidth": "1px",
-        "borderStyle": "solid",
-        "borderColor": "var(--color-border)"
-      }
     }
   },
   __onDark: {
