@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import "./layer-order.css";
 import { Providers } from "./providers";
 import "@astryxdesign/core/reset.css";
 import "@astryxdesign/core/astryx.css";

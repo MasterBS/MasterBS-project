@@ -345,6 +345,13 @@ export const appNeutralTheme = {
       "variant:destructive": {
         "backgroundColor": "var(--color-error-muted)",
         "color": "var(--color-on-error-muted)"
+      },
+      "variant:secondary": {
+        "backgroundColor": "var(--color-background-surface)",
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "borderColor": "var(--color-border)",
+        "borderRadius": "12px"
       }
     },
     "badge": {
@@ -468,6 +475,13 @@ export const appNeutralTheme = {
     "section": {
       "base": {
         "padding": "var(--spacing-3)"
+      }
+    },
+    "toggle-button": {
+      "base": {
+        "borderWidth": "1px",
+        "borderStyle": "solid",
+        "borderColor": "var(--color-border)"
       }
     }
   },

@@ -1,0 +1,17 @@
+/* CSS cascade layer 우선순위를 다른 어떤 import보다 먼저 고정한다. 레이어 순서는
+   "처음 등장한 순서"로 영구히 정해지고, 나중에 같은 이름을 다시 선언해도 못 바꾼다.
+   layout.tsx에서 @astryxdesign/core/reset.css보다 먼저 이 파일을 import해야
+   한다 - reset.css/astryx.css가 reset·astryx-base·astryx-theme 레이어를 먼저
+   등록해버리면(이 레이어들이 "처음 등장한 순서"로 낮은 우선순위로 고정됨), 그 뒤에
+   로드되는 Tailwind의 theme/base/components/utilities 레이어가 전부 더 높은
+   우선순위를 차지해서 specificity와 무관하게 Astryx 컴포넌트의 테마 스타일
+   (배경색·테두리 등)을 통째로 덮어써 버린다.
+
+   처음엔 `reset` 레이어를 이 목록에서 빠뜨려서 더 심각하게 망가졌었다 - 이 목록에
+   없는 레이어는 "처음 등장한 순서"로 목록 뒤에 자동으로 추가되는데, reset.css가
+   이 파일보다 늦게 로드되니 reset 레이어가 이 목록의 맨 뒤(=가장 높은 우선순위)로
+   밀려나 버렸고, 그 결과 reset.css의 `:where(button, ...) { background-color:
+   transparent }` 같은 리셋 규칙이 :where()라 specificity가 0인데도 레이어
+   우선순위만으로 astryx-theme의 Button 오버라이드를 통째로 이겨버렸다. 그래서
+   reset도 반드시 이 목록에 넣고, 맨 앞(가장 낮은 우선순위)에 둔다. */
+@layer reset, theme, base, components, utilities, astryx-base, astryx-theme;
